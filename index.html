@@ -1,548 +1,1920 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Space Settlement Command Center</title>
-  <!-- Import the model-viewer component script -->
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
-    body { background: #070913; color: #e0e6ed; min-height: 100vh; display: flex; flex-direction: column; }
-    
-    .hidden { display: none !important; }
-
-    /* LOGIN MODAL */
-    .overlay {
-      position: fixed; inset: 0; background: radial-gradient(circle at center, #13172e 0%, #030408 100%);
-      display: flex; align-items: center; justify-content: center; z-index: 1000;
-    }
-    .login-card {
-      background: rgba(18, 24, 43, 0.95); border: 1px solid #00d4ff; border-radius: 12px;
-      padding: 35px; width: 340px; text-align: center; box-shadow: 0 0 25px rgba(0, 212, 255, 0.25);
-    }
-    .login-card h2 { color: #00d4ff; margin-bottom: 5px; font-size: 1.4rem; letter-spacing: 2px; }
-    .login-card p { color: #7f8c8d; margin-bottom: 20px; font-size: 0.85rem; }
-    .input-field {
-      width: 100%; padding: 12px; margin-bottom: 15px; background: #0b0e1a; border: 1px solid #232d4b;
-      color: #fff; border-radius: 6px; outline: none;
-    }
-    .input-field:focus { border-color: #00d4ff; }
-    .btn-primary {
-      width: 100%; padding: 12px; background: #00d4ff; border: none; color: #070913;
-      font-weight: bold; border-radius: 6px; cursor: pointer;
-    }
-    .btn-primary:hover { background: #009ac2; color: #fff; }
-    .error-msg { color: #ff4757; font-size: 0.8rem; margin-top: 10px; min-height: 18px; }
-
-    /* NAVBAR */
-    .navbar {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 15px 30px; background: #0e1222; border-bottom: 1px solid #1c2442;
-    }
-    .logo { font-size: 1.2rem; font-weight: bold; color: #00d4ff; }
-    .user-info { display: flex; align-items: center; gap: 12px; }
-    .badge { padding: 3px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; text-transform: uppercase; }
-    .badge-leader { background: #ff4757; color: #fff; }
-    .badge-member { background: #2ed573; color: #000; }
-    .btn-small { padding: 6px 12px; background: #232d4b; border: none; color: #fff; border-radius: 4px; cursor: pointer; }
-
-    /* DASHBOARD CONTENT */
-    .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; width: 100%; flex: 1; }
-    .nav-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px; }
-    .action-card {
-      background: #0e1222; border: 1px solid #1c2442; padding: 20px; border-radius: 8px;
-      text-align: center; cursor: pointer; text-decoration: none; color: inherit; display: block;
-    }
-    .action-card:hover { border-color: #00d4ff; transform: translateY(-3px); }
-    .action-card h3 { font-size: 1rem; color: #00d4ff; margin-bottom: 5px; }
-    .action-card p { font-size: 0.75rem; color: #a0a5c0; }
-
-    /* PROGRESS BAR STYLES */
-    .progress-box {
-      background: #0e1222; border: 1px solid #1c2442; border-radius: 8px; padding: 20px; margin-bottom: 25px;
-    }
-    .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .progress-header h3 { font-size: 1rem; color: #00d4ff; }
-    .progress-percent { font-size: 1.2rem; font-weight: bold; color: #2ed573; }
-    .progress-track {
-      width: 100%; height: 16px; background: #070913; border-radius: 10px; overflow: hidden; border: 1px solid #1c2442;
-    }
-    .progress-fill {
-      height: 100%; width: 45%; background: linear-gradient(90deg, #00d4ff, #2ed573); transition: width 0.4s ease-in-out;
-    }
-
-    .pdf-banner {
-      display: flex; justify-content: space-between; align-items: center; position: relative;
-      background: linear-gradient(135deg, #0e1222 0%, #171e38 100%);
-      border: 1px solid #00d4ff; border-radius: 8px; padding: 20px; padding-bottom: 35px; margin-bottom: 25px;
-    }
-    .pdf-banner-text h3 { color: #00d4ff; font-size: 1.1rem; margin-bottom: 4px; }
-    .pdf-banner-text p { color: #a0a5c0; font-size: 0.85rem; }
-    .btn-pdf {
-      padding: 10px 20px; background: #00d4ff; color: #070913;
-      font-weight: bold; border-radius: 6px; text-decoration: none; white-space: nowrap;
-    }
-    
-    /* INTERACTIVE REVIEW LINK TAG */
-    .review-tag {
-      position: absolute; right: 20px; bottom: 8px; font-size: 0.75rem; color: #2ed573; font-weight: 600;
-      background: rgba(46, 213, 115, 0.1); padding: 3px 10px; border-radius: 4px; 
-      border: 1px solid rgba(46, 213, 115, 0.3); cursor: pointer; text-decoration: underline;
-    }
-    .review-tag:hover { background: rgba(46, 213, 115, 0.25); color: #fff; }
-
-    /* PREVIEW MODAL VIEWER */
-    .preview-modal {
-      position: fixed; inset: 0; background: rgba(3, 4, 8, 0.85); display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 30px;
-    }
-    .preview-card {
-      background: #0e1222; border: 1px solid #00d4ff; border-radius: 10px; width: 100%; max-width: 900px; height: 85vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
-    }
-    .preview-header {
-      display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background: #131a30; border-bottom: 1px solid #1c2442;
-    }
-    .preview-header h3 { color: #00d4ff; font-size: 1.1rem; }
-    .close-btn { background: #ff4757; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; }
-    .preview-body { flex: 1; display: flex; flex-direction: column; padding: 15px; gap: 10px; overflow: hidden; }
-
-    .panel { background: #0e1222; border: 1px solid #1c2442; border-radius: 8px; padding: 25px; margin-bottom: 25px; }
-    .panel h2 { color: #00d4ff; margin-bottom: 15px; font-size: 1.2rem; border-bottom: 1px solid #1c2442; padding-bottom: 8px; }
-
-    .admin-panel { border-color: #ff4757; background: rgba(255, 71, 87, 0.03); }
-    .admin-panel h2 { color: #ff4757; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; margin-bottom: 15px; }
-    .link-form-grid { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-bottom: 15px; }
-    .progress-control-grid { display: grid; grid-template-columns: 1fr 80px auto; gap: 10px; align-items: center; margin-bottom: 15px; }
-
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #1c2442; }
-    th { color: #00d4ff; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocPortal — Nava Dharani Space Settlement Hub (2026–2027)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.12), transparent 35%),
+                        radial-gradient(circle at 85% 20%, rgba(99, 102, 241, 0.14), transparent 38%),
+                        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.08), transparent 40%),
+                        #060913;
+            min-height: 100vh;
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+        }
+        .glass {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        .glass-strong {
+            background: rgba(11, 16, 30, 0.88);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
+        }
+        .pulse-dot {
+            animation: pulse-dot 1.8s ease-in-out infinite;
+        }
+        /* Subtle starfield overlay */
+        .starfield {
+            background-image:
+                radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.45), transparent),
+                radial-gradient(1px 1px at 28% 72%, rgba(255,255,255,0.35), transparent),
+                radial-gradient(1.5px 1.5px at 52% 14%, rgba(186,230,253,0.45), transparent),
+                radial-gradient(1px 1px at 74% 48%, rgba(255,255,255,0.35), transparent),
+                radial-gradient(1.5px 1.5px at 88% 82%, rgba(199,210,254,0.4), transparent),
+                radial-gradient(1px 1px at 42% 88%, rgba(255,255,255,0.3), transparent),
+                radial-gradient(1px 1px at 92% 16%, rgba(255,255,255,0.4), transparent);
+            background-size: 420px 420px;
+        }
+    </style>
 </head>
-<body>
+<body class="starfield antialiased selection:bg-cyan-500/30 selection:text-cyan-100 overflow-x-hidden">
 
-  <!-- LOGIN SCREEN -->
-  <div id="login-screen" class="overlay">
-    <div class="login-card">
-      <h2>SPACE SETTLEMENT</h2>
-      <p>NSS Space Settlement Portal</p>
-      <input type="text" id="login-name" class="input-field" placeholder="Username (leader)">
-      <input type="password" id="login-pass" class="input-field" placeholder="Password (admin123)">
-      <button class="btn-primary" onclick="handleLogin()">Sign In</button>
-      <div id="login-error" class="error-msg"></div>
+    <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-2 sm:px-0"></div>
+
+    <!-- ==================== CUSTOM CONFIRM MODAL (NO BROWSER confirm/alert) ==================== -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong border border-white/15 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 id="confirmTitle" class="text-base font-bold text-white mb-2">Confirm Action</h3>
+            <p id="confirmMessage" class="text-sm text-slate-300 mb-6">Are you sure you want to continue?</p>
+            <div class="flex items-center justify-end gap-2">
+                <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 transition-colors">Cancel</button>
+                <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition-colors">Confirm</button>
+            </div>
+        </div>
     </div>
-  </div>
 
-  <!-- EMBEDDED PREVIEW MODAL (Hidden by default) -->
-  <div id="preview-modal-overlay" class="preview-modal hidden">
-    <div class="preview-card">
-      <div class="preview-header">
-        <h3 id="preview-title">Document Preview & Annotations</h3>
-        <button class="close-btn" onclick="closePreviewModal()">Close X</button>
-      </div>
-      <div class="preview-body">
-        <iframe id="preview-iframe" src="" style="width:100%; height:65vh; border:1px solid #232d4b; border-radius:6px; background:#fff;"></iframe>
-        <div style="display: flex; gap: 10px; align-items: center;">
-          <input type="text" id="annotation-input" class="input-field" placeholder="Add custom review note / text directly to document viewer..." style="margin:0;">
-          <button class="btn-primary" style="width: auto; white-space: nowrap;" onclick="appendAnnotation()">Add Note</button>
+    <!-- ==================== ASSIGN HEADINGS MODAL (ADMIN) ==================== -->
+    <div id="headingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong border border-white/15 rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-slate-950/40">
+                <div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <i data-lucide="list-checks" class="w-4 h-4 text-cyan-400"></i>
+                        <span>Assign Headings</span>
+                    </h3>
+                    <p id="headingsModalSubtitle" class="text-xs text-slate-400 mt-0.5">Manage tasks for student</p>
+                </div>
+                <button id="closeHeadingsModalBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1 space-y-4">
+                <form id="adminAddHeadingForm" class="flex gap-2">
+                    <input id="adminNewHeadingInput" type="text" required placeholder="e.g., 3.2 Life Support Oxygen Loop"
+                           class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950/70 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Add</span>
+                    </button>
+                </form>
+                <div id="adminHeadingsList" class="space-y-2">
+                    <!-- Dynamic list of headings -->
+                </div>
+            </div>
+            <div class="px-6 py-3.5 border-t border-white/10 bg-slate-950/40 flex justify-end">
+                <button id="doneHeadingsModalBtn" type="button" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition-colors">Done</button>
+            </div>
         </div>
-      </div>
     </div>
-  </div>
 
-  <!-- MAIN APP CONTENT -->
-  <div id="app-content" class="hidden">
-    <header class="navbar">
-      <div class="logo">🚀 SPACE SETTLEMENT COMMAND CENTER</div>
-      <div class="user-info">
-        <span id="user-display">Name</span>
-        <span id="user-role-badge" class="badge">Role</span>
-        <button class="btn-small" onclick="logout()">Logout</button>
-      </div>
-    </header>
+    <!-- ========================================================================= -->
+    <!-- VIEW 1: STRICT INITIAL LOGIN PAGE (#login-view)                           -->
+    <!-- ========================================================================= -->
+    <section id="login-view" class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-md glass-strong border border-white/15 rounded-3xl p-7 sm:p-9 shadow-2xl relative overflow-hidden">
+            <div class="absolute -top-24 -right-24 w-48 h-48 rounded-full bg-cyan-500/15 blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -left-24 w-48 h-48 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none"></div>
 
-    <div class="container">
+            <div class="relative z-10">
+                <!-- Branding -->
+                <div class="flex flex-col items-center text-center mb-8">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 mb-4">
+                        <i data-lucide="orbit" class="w-8 h-8 text-white"></i>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/25 text-cyan-300 text-[11px] font-semibold tracking-wide uppercase mb-2">
+                        2026–2027 Mission Hub
+                    </span>
+                    <h1 class="text-2xl font-extrabold text-white tracking-tight">DocPortal — Nava Dharani</h1>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">Space Settlement Project Portal &amp; AI Workspace</p>
+                </div>
 
-      <!-- PROJECT PROGRESS BAR DISPLAY -->
-      <div class="progress-box">
-        <div class="progress-header">
-          <h3>📊 Overall Project Completion</h3>
-          <span id="progress-text" class="progress-percent">45%</span>
+                <!-- Error Banner -->
+                <div id="loginError" class="hidden mb-4 px-3.5 py-2.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-200 text-xs flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                    <span id="loginErrorText">Invalid username or password.</span>
+                </div>
+
+                <!-- Login Form -->
+                <form id="loginForm" class="space-y-4">
+                    <div>
+                        <label for="loginUsername" class="block text-xs font-semibold text-slate-300 mb-1.5">Username</label>
+                        <div class="relative">
+                            <i data-lucide="user" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input id="loginUsername" type="text" required autocomplete="username" placeholder="Enter your username"
+                                   class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition-colors">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="loginPassword" class="block text-xs font-semibold text-slate-300 mb-1.5">Password</label>
+                        <div class="relative">
+                            <i data-lucide="lock" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Enter your password"
+                                   class="w-full pl-10 pr-11 py-3 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition-colors">
+                            <button id="toggleLoginPassword" type="button" aria-label="Toggle password visibility"
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-white transition-colors">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button id="loginSubmitBtn" type="submit"
+                            class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-sm font-bold shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>Sign In to Hub</span>
+                    </button>
+                </form>
+
+                <!-- Subtle Footer Note (No plain-text passwords) -->
+                <div class="mt-6 pt-5 border-t border-white/10 text-center space-y-1.5">
+                    <p class="text-[11px] text-slate-400">
+                        Managed by two Team Leaders (<span class="text-slate-300 font-medium">eekshith</span> &amp; <span class="text-slate-300 font-medium">leader2</span>).
+                    </p>
+                    <p class="text-[11px] text-slate-500 flex items-center justify-center gap-1.5">
+                        <span id="loginSyncDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
+                        <span id="loginSyncText">Real-Time Cloud Sync Ready</span>
+                    </p>
+                </div>
+            </div>
         </div>
-        <div class="progress-track">
-          <div id="progress-bar-fill" class="progress-fill"></div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 2: PERSONALIZED WELCOME HUB (#welcome-view)                          -->
+    <!-- ========================================================================= -->
+    <section id="welcome-view" class="hidden min-h-screen flex flex-col">
+        <!-- Top Bar -->
+        <header class="glass border-b border-white/10 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="orbit" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <div class="text-sm font-bold text-white leading-tight">Nava Dharani Hub</div>
+                    <div class="text-[11px] text-cyan-300">2026–2027 Space Settlement</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="welcomeAdminBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-semibold border border-indigo-400/30 transition-all">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                    <span>Open Admin Control Panel</span>
+                </button>
+                <button id="welcomeLogoutBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-200 hover:text-rose-200 border border-white/10 text-xs font-semibold transition-all">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Centered Greeting & Action Cards -->
+        <main class="flex-1 flex items-center justify-center p-4 sm:p-8">
+            <div class="w-full max-w-4xl space-y-7">
+                <div class="text-center space-y-3">
+                    <div class="inline-flex flex-wrap items-center justify-center gap-2">
+                        <span id="welcomeChapterBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/25 text-cyan-300 text-xs font-semibold">
+                            <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                            <span>Chapter</span>
+                        </span>
+                        <span id="welcomeRoleBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/25 text-indigo-300 text-xs font-semibold uppercase tracking-wide">
+                            Student
+                        </span>
+                    </div>
+                    <h1 id="welcomeGreeting" class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+                        Hi, Explorer!
+                    </h1>
+                    <p class="text-sm sm:text-base text-slate-400 max-w-xl mx-auto">
+                        Choose where you would like to begin today. Your work auto-saves to the cloud in real time.
+                    </p>
+                </div>
+
+                <!-- Two Big Unmistakable Action Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- Card A: Open Gemini -->
+                    <button id="welcomeOpenGeminiCard" type="button"
+                            class="group text-left glass-strong border border-white/15 hover:border-cyan-400/60 rounded-3xl p-7 shadow-xl hover:shadow-cyan-500/10 transition-all hover:-translate-y-0.5 flex flex-col justify-between min-h-[210px]">
+                        <div>
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/25 to-indigo-500/25 border border-cyan-400/30 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
+                                <i data-lucide="sparkles" class="w-7 h-7 text-cyan-300"></i>
+                            </div>
+                            <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">Open Gemini</h2>
+                            <p class="text-sm text-slate-400 leading-relaxed">
+                                Chat with the built-in AI assistant (auto-saved to your account) or launch the Gemini Web View browser frame.
+                            </p>
+                        </div>
+                        <div class="mt-5 inline-flex items-center gap-1.5 text-cyan-300 text-xs font-semibold group-hover:translate-x-1 transition-transform">
+                            <span>Launch Gemini Workspace</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </div>
+                    </button>
+
+                    <!-- Card B: See What Headings You Need to Complete -->
+                    <button id="welcomeOpenHeadingsCard" type="button"
+                            class="group text-left glass-strong border border-white/15 hover:border-emerald-400/60 rounded-3xl p-7 shadow-xl hover:shadow-emerald-500/10 transition-all hover:-translate-y-0.5 flex flex-col justify-between min-h-[210px]">
+                        <div>
+                            <div class="flex items-start justify-between gap-3 mb-5">
+                                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-teal-500/25 border border-emerald-400/30 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                    <i data-lucide="list-checks" class="w-7 h-7 text-emerald-300"></i>
+                                </div>
+                                <span id="welcomeHeadingsLeftBadge" class="inline-flex items-center px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-bold">
+                                    0 left
+                                </span>
+                            </div>
+                            <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">See What Headings You Need to Complete</h2>
+                            <p class="text-sm text-slate-400 leading-relaxed">
+                                View the chapter headings assigned to you by the leaders, check them off as you finish, and track progress.
+                            </p>
+                        </div>
+                        <div class="mt-5 inline-flex items-center gap-1.5 text-emerald-300 text-xs font-semibold group-hover:translate-x-1 transition-transform">
+                            <span>Open Headings Checklist</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- Two Compact Secondary Buttons -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                    <button id="welcomeOpenNotepadBtn" type="button"
+                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl glass border border-white/15 hover:border-sky-400/40 text-slate-200 hover:text-white text-sm font-semibold transition-all">
+                        <i data-lucide="file-text" class="w-4 h-4 text-sky-400"></i>
+                        <span>Open Multi-Tab Notepad</span>
+                    </button>
+                    <button id="welcomeOpenDocBtn" type="button"
+                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl glass border border-white/15 hover:border-indigo-400/40 text-slate-200 hover:text-white text-sm font-semibold transition-all">
+                        <i data-lucide="external-link" class="w-4 h-4 text-indigo-400"></i>
+                        <span>Open 2026–2027 &amp; 2025 Project Docs</span>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 3: MAIN WORKSPACE (#workspace-view)                                  -->
+    <!-- ========================================================================= -->
+    <section id="workspace-view" class="hidden min-h-screen flex flex-col">
+        <!-- Persistent Top Navigation Bar -->
+        <header class="glass sticky top-0 z-30 border-b border-white/10 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <button id="wsBackToWelcomeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-semibold transition-colors">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Back to Welcome</span>
+                </button>
+                <div class="hidden sm:flex items-center gap-2 pl-2 border-l border-white/10">
+                    <span id="wsUserBadge" class="text-xs font-bold text-white">User</span>
+                    <span id="wsRoleBadge" class="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/25 text-indigo-300 text-[10px] font-bold uppercase">Student</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-emerald-300 text-[11px] font-semibold">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
+                    <span>Cloud Sync Active</span>
+                </span>
+                <button id="wsAdminBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Admin Control</span>
+                </button>
+                <button id="wsLogoutBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-200 hover:text-rose-200 border border-white/10 text-xs font-semibold transition-colors">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Logout</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Workspace Tab Bar -->
+        <div class="px-4 sm:px-6 pt-4 max-w-6xl w-full mx-auto">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                <button data-ws-tab="gemini" class="ws-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-cyan-600 text-white shadow">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Gemini</span>
+                </button>
+                <button data-ws-tab="headings" class="ws-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-300 hover:text-white hover:bg-white/5">
+                    <i data-lucide="list-checks" class="w-4 h-4"></i>
+                    <span>Headings to Complete</span>
+                </button>
+                <button data-ws-tab="notepad" class="ws-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-300 hover:text-white hover:bg-white/5">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    <span>Multi-Tab Notepad (Win 11)</span>
+                </button>
+                <button data-ws-tab="doc" class="ws-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-300 hover:text-white hover:bg-white/5">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    <span>Project Doc &amp; Info</span>
+                </button>
+            </div>
         </div>
-      </div>
 
-      <div class="nav-actions">
-        <a id="main-pdf-btn" class="action-card pdf-link-target" href="https://docs.google.com/document/d/1KOsyORPRIAX8YfkWSjOavsn6T7Jr_LTajQYPKqGdkNQ/edit?usp=sharing" target="_blank">
-          <h3>🚀 Go to This Year's PDF</h3>
-          <p>Open full 2026 proposal document directly</p>
-        </a>
-        <a id="main-last-year-btn" class="action-card last-year-link-target" href="#" target="_blank">
-          <h3>📁 Last Year's Project</h3>
-          <p>View previous submission enterprise files</p>
-        </a>
-        <div class="action-card" onclick="scrollToSection('schedule-section')">
-          <h3>📅 Contest Schedule</h3>
-          <p>Deadlines & meeting milestones</p>
+        <!-- Workspace Tab Panels -->
+        <main class="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">
+
+            <!-- TAB 1: GEMINI -->
+            <div id="wsPanel-gemini" class="ws-panel glass-strong border border-white/15 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
+                <!-- Gemini Sub-tabs -->
+                <div class="px-4 sm:px-6 py-3 bg-slate-950/60 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <button id="geminiSubBuiltInBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition-all">
+                            <i data-lucide="message-square-text" class="w-3.5 h-3.5"></i>
+                            <span>Built-in Gemini Chat</span>
+                        </button>
+                        <button id="geminiSubWebBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all">
+                            <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                            <span>Gemini Web View</span>
+                        </button>
+                    </div>
+                    <button id="wsClearChatBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Clear Chat</span>
+                    </button>
+                </div>
+
+                <!-- Sub-tab A: Built-in Gemini Chat -->
+                <div id="geminiSubBuiltIn" class="flex flex-col h-[540px]">
+                    <div id="wsChatMessages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+                        <!-- Dynamic chat messages -->
+                    </div>
+                    <form id="wsChatForm" class="p-3 sm:p-4 bg-slate-950/60 border-t border-white/10 flex items-end gap-2">
+                        <textarea id="wsChatInput" rows="1" placeholder="Ask Gemini about your space settlement chapter..."
+                                  class="flex-1 px-4 py-3 rounded-2xl bg-slate-900 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 resize-none max-h-32"></textarea>
+                        <button id="wsChatSendBtn" type="submit"
+                                class="px-4 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 transition-all">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Send</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Sub-tab B: Gemini Web View -->
+                <div id="geminiSubWeb" class="hidden flex flex-col h-[540px]">
+                    <div class="px-4 py-2.5 bg-slate-900/80 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <p class="text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                            <span>If Google blocks the embedded frame due to browser security (X-Frame-Options), use <strong>Pop Out in New Tab</strong>.</span>
+                        </p>
+                        <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold shrink-0 transition-colors">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            <span>Pop Out in New Tab</span>
+                        </a>
+                    </div>
+                    <iframe src="https://gemini.google.com/" title="Gemini Web View" class="w-full flex-1 bg-slate-950 border-0"></iframe>
+                </div>
+            </div>
+
+            <!-- TAB 2: HEADINGS TO COMPLETE -->
+            <div id="wsPanel-headings" class="ws-panel hidden glass-strong border border-white/15 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                            <i data-lucide="list-checks" class="w-5 h-5 text-emerald-400"></i>
+                            <span>Headings to Complete</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Assigned to you by your Team Leaders. Check them off as you finish!</p>
+                    </div>
+                    <div class="text-left sm:text-right">
+                        <div id="wsHeadingsProgressText" class="text-sm font-bold text-emerald-300">0 of 0 headings completed</div>
+                        <div class="text-[11px] text-slate-400">Auto-saved to cloud</div>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full h-3 rounded-full bg-slate-900 border border-white/10 overflow-hidden">
+                    <div id="wsHeadingsProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <!-- Checklist Container -->
+                <div id="wsHeadingsChecklist" class="space-y-2.5">
+                    <!-- Dynamic checklist items -->
+                </div>
+            </div>
+
+            <!-- TAB 3: MULTI-TAB NOTEPAD (WIN 11) -->
+            <div id="wsPanel-notepad" class="ws-panel hidden glass-strong border border-white/15 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
+                <!-- Windows 11 Mica-Inspired Tab Bar -->
+                <div class="bg-[#181c28]/95 border-b border-white/10 px-2 pt-2 flex items-end gap-1.5 select-none">
+                    <div class="flex items-center gap-1.5 px-2.5 pb-2 text-sky-400 shrink-0" title="Windows 11 Multi-Tab Notepad">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                    </div>
+                    <div id="notepadTabBar" class="flex items-end gap-1 overflow-x-auto flex-1 no-scrollbar min-w-0">
+                        <!-- Dynamic tabs -->
+                    </div>
+                    <button id="npNewTabBtn" type="button" title="New Tab"
+                            class="mb-1.5 w-8 h-8 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors shrink-0">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Compact Toolbar -->
+                <div class="bg-[#1f2433]/90 border-b border-white/10 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-1">
+                        <button id="npToolbarNewBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 transition-colors">
+                            <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-sky-400"></i>
+                            <span>New Tab</span>
+                        </button>
+                        <button id="npRenameBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 transition-colors">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5 text-indigo-400"></i>
+                            <span>Rename</span>
+                        </button>
+                        <button id="npDownloadBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 transition-colors">
+                            <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>Download (.txt)</span>
+                        </button>
+                        <button id="npCopyBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 transition-colors">
+                            <i data-lucide="copy" class="w-3.5 h-3.5 text-violet-400"></i>
+                            <span>Copy All</span>
+                        </button>
+                        <div class="w-px h-4 bg-white/10 mx-1 hidden sm:block"></div>
+                        <button id="npWrapBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 transition-colors">
+                            <i data-lucide="wrap-text" class="w-3.5 h-3.5"></i>
+                            <span>Word Wrap: On</span>
+                        </button>
+                        <div class="inline-flex items-center gap-0.5 bg-slate-950/60 border border-white/10 rounded-lg p-0.5 ml-1">
+                            <button id="npFontMinusBtn" type="button" title="Decrease font size" class="px-2 py-0.5 rounded hover:bg-white/10 text-slate-200 font-bold">−</button>
+                            <span id="npFontSizeLabel" class="px-1.5 text-[11px] font-mono text-slate-300">14px</span>
+                            <button id="npFontPlusBtn" type="button" title="Increase font size" class="px-2 py-0.5 rounded hover:bg-white/10 text-slate-200 font-bold">+</button>
+                        </div>
+                    </div>
+                    <span id="wsSaveStatus" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 text-[11px] font-medium">
+                        <i data-lucide="cloud" class="w-3 h-3"></i>
+                        <span>Cloud Auto-Saved</span>
+                    </span>
+                </div>
+
+                <!-- Text Area -->
+                <textarea id="wsNotesEditor" rows="15"
+                          placeholder="Start typing in your Windows 11-style Notepad tab... Everything auto-saves to Firebase Firestore."
+                          class="w-full flex-1 p-5 bg-[#0f1320] text-slate-100 placeholder-slate-500 focus:outline-none font-mono leading-relaxed resize-y min-h-[380px]"
+                          style="font-size: 14px;"></textarea>
+
+                <!-- Bottom Status Bar -->
+                <div class="bg-[#181c28]/95 border-t border-white/10 px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 font-mono">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span id="npCursorPos">Ln 1, Col 1</span>
+                        <span class="text-white/15">|</span>
+                        <span id="npCharCount">0 characters</span>
+                        <span class="text-white/15">|</span>
+                        <span id="npWordCount">0 words</span>
+                        <span class="text-white/15 hidden sm:inline">|</span>
+                        <span class="hidden sm:inline">UTF-8</span>
+                    </div>
+                    <div id="wsLastSavedTime" class="text-emerald-400/90">Cloud Auto-Saved</div>
+                </div>
+            </div>
+
+            <!-- TAB 4: PROJECT DOC & INFO -->
+            <div id="wsPanel-doc" class="ws-panel hidden space-y-6">
+                <!-- Active Global Document Card -->
+                <div class="glass-strong border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                        <div class="space-y-2 max-w-2xl">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/25 text-cyan-300 text-xs font-semibold">
+                                <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                                <span>Active Global Document</span>
+                            </span>
+                            <h2 id="displayDocTitle" class="text-2xl sm:text-3xl font-extrabold text-white">Nava Dharani — NSS Space Settlement Project (2026–2027)</h2>
+                            <p id="displayDocDesc" class="text-sm text-slate-300 leading-relaxed">
+                                Central collaborative document for the 2026–2027 NSS Space Settlement Project. Updated live by Team Leaders.
+                            </p>
+                            <div id="displayDocUrl" class="text-xs font-mono text-cyan-400/90 break-all pt-1">https://docs.google.com/document/d/1GJtLrhSnIsTvgL31pGnKVrq-OfRZLj1o2t89p4sI5ZU/edit?tab=t.0#heading=h.lyso1g1c3bnx</div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row md:flex-col gap-2.5 shrink-0">
+                            <a id="openDocAnchor" href="https://docs.google.com/document/d/1GJtLrhSnIsTvgL31pGnKVrq-OfRZLj1o2t89p4sI5ZU/edit?tab=t.0#heading=h.lyso1g1c3bnx" target="_blank" rel="noopener noreferrer"
+                               class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-sm font-bold shadow-lg transition-all">
+                                <i data-lucide="external-link" class="w-4 h-4"></i>
+                                <span>Open 2026–2027 Doc</span>
+                            </a>
+                            <button id="copyDocLinkBtn" type="button"
+                                    class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 text-sm font-semibold transition-all">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                                <span>Copy Link</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Today's Year & Last Year's Project Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="glass border border-cyan-400/25 rounded-3xl p-6 space-y-2 flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <div class="inline-flex items-center gap-1.5 text-cyan-300 text-xs font-bold uppercase tracking-wider">
+                                <i data-lucide="rocket" class="w-4 h-4"></i>
+                                <span>Today's Year (2026–2027)</span>
+                            </div>
+                            <h3 id="displayCurrentYearTitle" class="text-lg font-bold text-white">Nava Dharani — NSS Space Settlement Project (2026–2027)</h3>
+                            <p id="displayCurrentYearDesc" class="text-sm text-slate-300 leading-relaxed">
+                                Our active NSS Space Settlement design submission featuring modular habitation rings, closed-loop life support, and AI-assisted research chapters.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="glass border border-indigo-400/25 rounded-3xl p-6 space-y-3 flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <div class="inline-flex items-center gap-1.5 text-indigo-300 text-xs font-bold uppercase tracking-wider">
+                                <i data-lucide="history" class="w-4 h-4"></i>
+                                <span>Last Year's Project (2025)</span>
+                            </div>
+                            <h3 id="displayLastYearTitle" class="text-lg font-bold text-white">Last Year Project (2025) — Reference Doc</h3>
+                            <p id="displayLastYearDesc" class="text-sm text-slate-300 leading-relaxed">
+                                Foundation research and previous mission concepts completed by the team in 2025.
+                            </p>
+                            <div id="displayLastYearUrl" class="text-[11px] font-mono text-indigo-300/90 break-all pt-1">https://docs.google.com/document/d/1pn9DJV2lE4P8J3g0ZVr9WqPXJOdEhN-N/edit</div>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-2">
+                            <a id="openLastYearDocAnchor" href="https://docs.google.com/document/d/1pn9DJV2lE4P8J3g0ZVr9WqPXJOdEhN-N/edit" target="_blank" rel="noopener noreferrer"
+                               class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all">
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                <span>Open 2025 Doc</span>
+                            </a>
+                            <button id="copyLastYearDocBtn" type="button"
+                                    class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 text-xs font-semibold transition-all">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>Copy 2025 Link</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 4: ADMIN CONTROL PANEL (#admin-view)                                 -->
+    <!-- ========================================================================= -->
+    <section id="admin-view" class="hidden min-h-screen flex flex-col">
+        <!-- Admin Top Bar -->
+        <header class="glass sticky top-0 z-30 border-b border-white/10 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <button id="adminBackToWelcomeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-semibold transition-colors">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Back to Welcome</span>
+                </button>
+                <div class="flex items-center gap-2 pl-2 border-l border-white/10">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-indigo-400"></i>
+                    <span class="text-xs sm:text-sm font-bold text-white">Admin Control Panel</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-emerald-300 text-[11px] font-semibold">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
+                    <span>Live Cloud Sync</span>
+                </span>
+                <button id="adminLogoutBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-200 hover:text-rose-200 border border-white/10 text-xs font-semibold transition-colors">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 3-Tab Admin Switcher -->
+        <div class="px-4 sm:px-6 pt-4 max-w-6xl w-full mx-auto">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                <button data-admin-tab="users" class="admin-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-indigo-600 text-white shadow transition-all">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Users &amp; Headings</span>
+                </button>
+                <button data-admin-tab="monitor" class="admin-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-300 hover:text-white hover:bg-white/5 transition-all">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    <span>Live Monitor (See What They See)</span>
+                </button>
+                <button data-admin-tab="doc" class="admin-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-300 hover:text-white hover:bg-white/5 transition-all">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Global Doc &amp; Projects</span>
+                </button>
+            </div>
         </div>
-        <div class="action-card" onclick="scrollToSection('models-section')">
-          <h3>🧊 3D Settlement Models</h3>
-          <p>View interactive CAD renders</p>
-        </div>
-      </div>
 
-      <!-- CURRENT DOCUMENT BANNER WITH INTERACTIVE PREVIEW LINK -->
-      <div class="pdf-banner">
-        <div class="pdf-banner-text">
-          <h3>📄 NSS This Year's Project Space Settlement Document (2026)</h3>
-          <p>Click below to open and view the complete official proposal file.</p>
-        </div>
-        <a id="banner-pdf-link" class="btn-pdf pdf-link-target" href="https://docs.google.com/document/d/1KOsyORPRIAX8YfkWSjOavsn6T7Jr_LTajQYPKqGdkNQ/edit?usp=sharing" target="_blank">Go to PDF ➔</a>
-        <div class="review-tag" onclick="openPreview('This Year PDF (2026)', currentPdfUrl)">Review Status: Approved & Reviewed (Click to Preview)</div>
-      </div>
+        <main class="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto space-y-6">
 
-      <!-- LAST YEAR PROJECT BANNER WITH INTERACTIVE PREVIEW LINK -->
-      <div class="pdf-banner" style="border-color: #eccc68; background: linear-gradient(135deg, #0e1222 0%, #252014 100%);">
-        <div class="pdf-banner-text">
-          <h3 style="color: #eccc68;">🏛️ Last Year's Project & Enterprise Archive (2025)</h3>
-          <p>Access reference documents, enterprise designs, and research from last year's entry.</p>
-        </div>
-        <a id="banner-last-year-link" class="btn-pdf last-year-link-target" style="background: #eccc68; color: #070913;" href="#" target="_blank">Open Last Year Project ➔</a>
-        <div class="review-tag" style="color: #eccc68; background: rgba(236, 204, 104, 0.1); border-color: rgba(236, 204, 104, 0.3);" onclick="openPreview('Last Year PDF (2025)', lastYearUrl)">Review Status: Archived (Click to Preview)</div>
-      </div>
+            <!-- ADMIN TAB 1: USERS & HEADINGS -->
+            <div id="adminPanel-users" class="admin-panel space-y-6">
+                <!-- Add New User Form -->
+                <div class="glass-strong border border-white/15 rounded-3xl p-5 sm:p-6 shadow-xl">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2 mb-4">
+                        <i data-lucide="user-plus" class="w-4 h-4 text-cyan-400"></i>
+                        <span>Add New Student / Admin</span>
+                    </h2>
+                    <form id="adminAddUserForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                        <input id="newUsername" type="text" required placeholder="Username"
+                               class="px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                        <input id="newDisplayName" type="text" required placeholder="Display Name"
+                               class="px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                        <input id="newPassword" type="text" required placeholder="Password"
+                               class="px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                        <select id="newRole" class="px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white focus:outline-none focus:border-cyan-400">
+                            <option value="student">Student</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                        <input id="newChapter" type="text" placeholder="Assigned Chapter"
+                               class="px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Add User</span>
+                        </button>
+                    </form>
+                </div>
 
-      <!-- LEADER ADMIN PANEL -->
-      <div id="admin-panel" class="panel admin-panel hidden">
-        <h2>👑 Leader Command Panel</h2>
-        
-        <!-- Project Progress Control -->
-        <h3 style="color:#00d4ff; font-size:1rem; margin-bottom:8px;">Update Project Progress</h3>
-        <div class="progress-control-grid">
-          <input type="range" id="progress-slider" min="0" max="100" value="45" oninput="syncProgressInput(this.value)" style="accent-color:#00d4ff; cursor:pointer;">
-          <input type="number" id="progress-number" min="0" max="100" value="45" oninput="syncProgressSlider(this.value)" class="input-field" style="margin:0; text-align:center;">
-          <button class="btn-primary" style="background:#2ed573; color:#070913;" onclick="saveProgress()">Save Progress</button>
-        </div>
-        <div id="progress-msg" class="error-msg" style="color:#2ed573; margin-bottom:20px;"></div>
+                <!-- Team Directory Table -->
+                <div class="glass-strong border border-white/15 rounded-3xl overflow-hidden shadow-xl">
+                    <div class="px-5 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-base font-bold text-white">Team Directory</h2>
+                        <button id="toggleDirPasswordsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-300 transition-colors">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            <span>Show Passwords</span>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs sm:text-sm">
+                            <thead class="bg-slate-950/60 text-slate-400 text-[11px] uppercase tracking-wider border-b border-white/10">
+                                <tr>
+                                    <th class="px-4 py-3">User</th>
+                                    <th class="px-4 py-3">Role</th>
+                                    <th class="px-4 py-3">Password</th>
+                                    <th class="px-4 py-3">Assigned Chapter</th>
+                                    <th class="px-4 py-3">Headings</th>
+                                    <th class="px-4 py-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminUsersTableBody" class="divide-y divide-white/5">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
 
-        <!-- Document URL Updater -->
-        <h3 style="color:#00d4ff; font-size:1rem; margin-bottom:8px;">Update This Year's PDF Link</h3>
-        <div class="link-form-grid">
-          <input type="text" id="pdf-url-input" class="input-field" placeholder="Paste new Google Docs / PDF Link here" style="margin:0;">
-          <button class="btn-primary" style="background:#00d4ff; color:#00d4ff;" onclick="updatePdfLink()">Update Link</button>
-        </div>
-        <div id="link-msg" class="error-msg" style="color:#2ed573; margin-bottom:20px;"></div>
+            <!-- ADMIN TAB 2: LIVE MONITOR (SEE WHAT THEY SEE) -->
+            <div id="adminPanel-monitor" class="admin-panel hidden space-y-6">
+                <!-- Student Selector Bar -->
+                <div class="glass-strong border border-white/15 rounded-3xl p-4 sm:p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-sm font-bold text-white">
+                            <i data-lucide="radar" class="w-4 h-4 text-emerald-400"></i>
+                            <span>Select Student to Mirror Live</span>
+                        </div>
+                        <span id="mirrorBannerText" class="text-xs font-medium text-cyan-300">Viewing: —</span>
+                    </div>
+                    <div id="mirrorStudentPills" class="flex flex-wrap gap-2">
+                        <!-- Dynamic student selector pills -->
+                    </div>
+                </div>
 
-        <!-- Last Year Enterprise Project Link Updater -->
-        <h3 style="color:#00d4ff; font-size:1rem; margin-bottom:8px;">Update Last Year's PDF / Enterprise Link</h3>
-        <div class="link-form-grid">
-          <input type="text" id="last-year-url-input" class="input-field" placeholder="Paste Last Year Enterprise project link..." style="margin:0;">
-          <button class="btn-primary" style="background:#eccc68; color:#070913;" onclick="updateLastYearLink()">Update Enterprise Link</button>
-        </div>
-        <div id="last-year-link-msg" class="error-msg" style="color:#2ed573; margin-bottom:20px;"></div>
+                <!-- Live Mirror Content Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <!-- Mirror Left: Gemini Chat + Leader Feedback -->
+                    <div class="glass-strong border border-white/15 rounded-3xl overflow-hidden flex flex-col h-[500px]">
+                        <div class="px-4 py-3 bg-slate-950/60 border-b border-white/10 flex items-center justify-between">
+                            <div class="flex items-center gap-2 text-xs font-bold text-white">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-cyan-400"></i>
+                                <span>Built-in Gemini Chat (Live)</span>
+                            </div>
+                            <span class="text-[11px] text-emerald-300 font-medium">Real-time sync</span>
+                        </div>
+                        <div id="mirrorChatMessages" class="flex-1 overflow-y-auto p-4 space-y-3">
+                            <!-- Live student chat -->
+                        </div>
+                        <form id="mirrorFeedbackForm" class="p-3 bg-slate-950/60 border-t border-white/10 flex gap-2">
+                            <input id="mirrorFeedbackInput" type="text" required placeholder="Send Leader Feedback / Note to student..."
+                                   class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-indigo-400/30 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400">
+                            <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0 transition-colors">
+                                Send
+                            </button>
+                        </form>
+                    </div>
 
-        <!-- 3D Model File Name Updater -->
-        <h3 style="color:#00d4ff; font-size:1rem; margin-bottom:8px;">Update 3D Model File Name</h3>
-        <div class="link-form-grid">
-          <input type="text" id="model-url-input" class="input-field" placeholder="e.g. model.glb" style="margin:0;">
-          <button class="btn-primary" style="background:#00d4ff; color:#00d4ff;" onclick="updateModelUrl()">Update 3D Model</button>
-        </div>
-        <div id="model-msg" class="error-msg" style="color:#2ed573; margin-bottom:20px;"></div>
+                    <!-- Mirror Right: Notepad & Headings Tabs -->
+                    <div class="glass-strong border border-white/15 rounded-3xl overflow-hidden flex flex-col h-[500px]">
+                        <div class="px-3 py-2 bg-slate-950/60 border-b border-white/10 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <button id="mirrorSubNotepadBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition-colors">Multi-Tab Notepad</button>
+                                <button id="mirrorSubHeadingsBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-colors">Headings Status</button>
+                            </div>
+                            <button id="mirrorNpDownloadBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-[11px] font-semibold transition-colors">
+                                <i data-lucide="download" class="w-3 h-3"></i>
+                                <span>.txt</span>
+                            </button>
+                        </div>
 
-        <!-- Add Team Member Form -->
-        <h3 style="color:#00d4ff; font-size:1rem; margin-bottom:8px;">Add Team Member</h3>
-        <div class="form-grid">
-          <input type="text" id="new-user-name" class="input-field" placeholder="Person's Name" style="margin:0;">
-          <input type="password" id="new-user-pass" class="input-field" placeholder="Set Password" style="margin:0;">
-          <button class="btn-primary" style="background:#ff4757; color:#fff;" onclick="addPerson()">Add Person</button>
-        </div>
-        <div id="admin-msg" class="error-msg" style="color:#2ed573; margin-bottom:15px;"></div>
-      </div>
+                        <!-- Mirror Notepad Pane -->
+                        <div id="mirrorSubNotepadPane" class="flex-1 flex flex-col min-h-0">
+                            <div id="mirrorNotepadTabBar" class="bg-[#181c28]/95 border-b border-white/10 px-2 pt-2 flex items-end gap-1 overflow-x-auto no-scrollbar"></div>
+                            <textarea id="mirrorNotesView" readonly class="flex-1 p-4 bg-[#0f1320] text-slate-200 font-mono text-xs leading-relaxed resize-none focus:outline-none"></textarea>
+                            <div id="mirrorNpStats" class="bg-[#181c28]/95 border-t border-white/10 px-4 py-1.5 text-[11px] font-mono text-slate-400">0 characters | 0 words</div>
+                        </div>
 
-      <!-- SHARED NOTEPAD SECTION -->
-      <div id="notepad-section" class="panel">
-        <h2>📝 Shared Team Notepad</h2>
-        <p style="font-size:0.85rem; color:#a0a5c0; margin-bottom:10px;">Collaborative scratchpad for team notes and announcements.</p>
-        <textarea id="shared-notepad" class="input-field" rows="6" placeholder="Type shared notes here..." style="resize:vertical; background:#070913;"></textarea>
-        <button class="btn-primary" style="width:auto; padding:8px 16px;" onclick="saveNotepad()">Save Notepad</button>
-        <span id="notepad-msg" style="margin-left:10px; font-size:0.8rem; color:#2ed573;"></span>
-      </div>
+                        <!-- Mirror Headings Pane -->
+                        <div id="mirrorSubHeadingsPane" class="hidden flex-1 overflow-y-auto p-4 space-y-2">
+                            <!-- Live headings status -->
+                        </div>
+                    </div>
+                </div>
 
-      <div id="schedule-section" class="panel">
-        <h2>📅 Project Schedule & Deadlines</h2>
-        <table>
-          <thead>
-            <tr><th>Task / Milestone</th><th>Assigned To</th><th>Deadline</th><th>Status</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Life Support & Agriculture Draft</td><td>Team</td><td>Oct 15, 2026</td><td><span style="color:#eccc68;">In Progress</span></td></tr>
-            <tr><td>Nomad Sculpt Cylinder Mesh</td><td>Leader</td><td>Nov 01, 2026</td><td><span style="color:#2ed573;">Completed</span></td></tr>
-            <tr><td>Final Submission to NSS</td><td>All Members</td><td>Dec 10, 2026</td><td><span style="color:#ff4757;">Upcoming</span></td></tr>
-          </tbody>
-        </table>
-      </div>
+                <!-- Team Overview Grid -->
+                <div class="space-y-3">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-400"></i>
+                        <span>Team Overview Grid</span>
+                    </h3>
+                    <div id="mirrorTeamOverviewGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Dynamic mini live cards -->
+                    </div>
+                </div>
+            </div>
 
-      <!-- 3D MODEL SECTION USING MODEL-VIEWER -->
-      <div id="models-section" class="panel" style="position: relative;">
-        <h2>🧊 3D Settlement CAD Views (Nomad Sculpt Cylinder Mesh)</h2>
-        <div id="model-container" style="background:#070913; border:1px solid #1c2442; height:450px; border-radius:6px; overflow:hidden; margin-bottom: 15px;">
-          <!-- Points directly to model.glb -->
-          <model-viewer 
-            id="cad-viewer"
-            src="model.glb" 
-            alt="Space Settlement 3D Model" 
-            auto-rotate 
-            camera-controls
-            style="width: 100%; height: 100%;">
-          </model-viewer>
-        </div>
-      </div>
+            <!-- ADMIN TAB 3: GLOBAL DOC & PROJECTS -->
+            <div id="adminPanel-doc" class="admin-panel hidden">
+                <form id="adminSettingsForm" class="glass-strong border border-white/15 rounded-3xl p-5 sm:p-7 shadow-xl space-y-6">
+                    <div>
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2 mb-4">
+                            <i data-lucide="globe" class="w-5 h-5 text-cyan-400"></i>
+                            <span>Global Active Document Link</span>
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Document Title</label>
+                                <input id="cfgDocTitle" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white focus:outline-none focus:border-cyan-400">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Document URL</label>
+                                <input id="cfgDocUrl" type="url" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white focus:outline-none focus:border-cyan-400">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Document Description</label>
+                                <textarea id="cfgDocDesc" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white focus:outline-none focus:border-cyan-400 resize-none"></textarea>
+                            </div>
+                        </div>
+                    </div>
 
-      <div class="panel">
-        <h2>👥 Team Roster</h2>
-        <table>
-          <thead>
-            <tr><th>Name</th><th>Role</th><th>Access Level</th></tr>
-          </thead>
-          <tbody id="roster-body"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
+                    <div class="border-t border-white/10 pt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div class="space-y-3">
+                            <h3 class="text-sm font-bold text-cyan-300">Today's Year (2026–2027)</h3>
+                            <input id="cfgCurrentYearTitle" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white focus:outline-none focus:border-cyan-400">
+                            <textarea id="cfgCurrentYearDesc" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white focus:outline-none focus:border-cyan-400 resize-none"></textarea>
+                        </div>
+                        <div class="space-y-3">
+                            <h3 class="text-sm font-bold text-indigo-300">Last Year's Project (2025)</h3>
+                            <input id="cfgLastYearTitle" type="text" placeholder="2025 Project Title" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white focus:outline-none focus:border-cyan-400">
+                            <input id="cfgLastYearUrl" type="url" required placeholder="2025 Google Doc URL" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white focus:outline-none focus:border-cyan-400">
+                            <textarea id="cfgLastYearDesc" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-white/15 text-sm text-white focus:outline-none focus:border-cyan-400 resize-none"></textarea>
+                        </div>
+                    </div>
 
-  <script>
-    const usersDatabase = [
-      { name: "leader", pass: "admin123", role: "Leader" },
-      { name: "Member", pass: "space123", role: "Team Member" }
-    ];
+                    <div class="flex justify-end">
+                        <button type="submit" class="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-sm font-bold inline-flex items-center gap-2 shadow-lg transition-all">
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            <span>Save &amp; Publish Worldwide</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </section>
 
-    let currentUser = null;
-    let currentPdfUrl = localStorage.getItem("custom_pdf_url") || "https://docs.google.com/document/d/1KOsyORPRIAX8YfkWSjOavsn6T7Jr_LTajQYPKqGdkNQ/edit?usp=sharing";
-    let lastYearUrl = localStorage.getItem("custom_last_year_url") || "#";
-    let currentProgress = localStorage.getItem("custom_project_progress") || "45";
-    let sharedNotes = localStorage.getItem("custom_shared_notepad") || "Welcome to the NASA Space Settlement shared notepad!";
-    let currentModelFile = localStorage.getItem("custom_model_file") || "model.glb";
+    <!-- ========================================================================= -->
+    <!-- FIREBASE + APPLICATION LOGIC                                              -->
+    <!-- ========================================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    window.addEventListener("DOMContentLoaded", () => {
-      applyPdfUrl(currentPdfUrl);
-      applyLastYearUrl(lastYearUrl);
-      applyProgress(currentProgress);
-      applyModelFile(currentModelFile);
-      document.getElementById("shared-notepad").value = sharedNotes;
-    });
+        // ---- Environment Globals ----
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'docportal-nava-dharani';
+        let db = null;
+        let auth = null;
+        let fbReady = false;
 
-    // MODAL PREVIEW FUNCTIONS
-    function openPreview(title, url) {
-      document.getElementById("preview-title").innerText = title;
-      document.getElementById("preview-iframe").src = url && url !== "#" ? url : "about:blank";
-      document.getElementById("preview-modal-overlay").classList.remove("hidden");
-    }
+        // ---- Default Seeded Accounts (Safe fallback if Firestore is still initializing) ----
+        const DEFAULT_USERS = {
+            eekshith: {
+                username: 'eekshith',
+                password: '18/11/2013',
+                role: 'admin',
+                displayName: 'Eekshith',
+                chapter: 'Team Leader — Overall Hub',
+                headings: [
+                    { id: 'h-1', text: '1.1 Executive Summary & Mission Overview', done: false },
+                    { id: 'h-2', text: '1.2 Global Document Link Verification', done: true }
+                ]
+            },
+            leader2: {
+                username: 'leader2',
+                password: 'leader2026',
+                role: 'admin',
+                displayName: 'Leader 2',
+                chapter: 'Co-Leader — Admin',
+                headings: [
+                    { id: 'h-l1', text: 'Review Student Chapters & Progress', done: false }
+                ]
+            }
+        };
 
-    function closePreviewModal() {
-      document.getElementById("preview-modal-overlay").classList.add("hidden");
-      document.getElementById("preview-iframe").src = "";
-    }
+        const DEFAULT_CONFIG = {
+            docTitle: 'Nava Dharani — NSS Space Settlement Project (2026–2027)',
+            docUrl: 'https://docs.google.com/document/d/1GJtLrhSnIsTvgL31pGnKVrq-OfRZLj1o2t89p4sI5ZU/edit?tab=t.0#heading=h.lyso1g1c3bnx',
+            docDesc: 'Central collaborative document for the 2026–2027 NSS Space Settlement Project. Updated live by Team Leaders.',
+            currentYearTitle: 'Nava Dharani — NSS Space Settlement Project (2026–2027)',
+            currentYearDesc: 'Our active NSS Space Settlement design submission featuring modular habitation rings, closed-loop life support, and AI-assisted research chapters.',
+            lastYearTitle: 'Last Year Project (2025) — Reference Doc',
+            lastYearUrl: 'https://docs.google.com/document/d/1pn9DJV2lE4P8J3g0ZVr9WqPXJOdEhN-N/edit',
+            lastYearDesc: 'Foundation research and previous mission concepts completed by the team in 2025.'
+        };
 
-    function appendAnnotation() {
-      const text = document.getElementById("annotation-input").value.trim();
-      if (!text) return;
-      const notepad = document.getElementById("shared-notepad");
-      notepad.value += "\n[Review Note]: " + text;
-      saveNotepad();
-      document.getElementById("annotation-input").value = "";
-      alert("Note added successfully and synced to the Shared Notepad!");
-    }
+        // ---- In-Memory Real-Time State (with localStorage fallback for GitHub Pages) ----
+        const LS_KEY = 'nd_portal_state_v1';
+        let usersMap = JSON.parse(JSON.stringify(DEFAULT_USERS));
+        let workspacesMap = {};
+        let siteConfig = { ...DEFAULT_CONFIG };
+        let currentUser = null;
+        let activeWsTab = 'gemini';
+        let activeAdminTab = 'users';
+        let showDirPasswords = false;
+        let npRenamingTabId = null;
+        let npSavingTabId = null;
+        let npWordWrap = true;
+        let npFontSize = 14;
+        let noteSaveTimer = null;
+        let headingsModalUsername = null;
+        let mirrorSelectedUsername = null;
+        let mirrorActiveTabId = null;
+        try {
+            const cached = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+            if (cached) {
+                if (cached.usersMap) usersMap = { ...DEFAULT_USERS, ...cached.usersMap };
+                if (cached.workspacesMap) workspacesMap = cached.workspacesMap;
+                if (cached.siteConfig) siteConfig = { ...DEFAULT_CONFIG, ...cached.siteConfig };
+            }
+        } catch (e) {}
 
-    function applyProgress(val) {
-      val = Math.min(100, Math.max(0, val));
-      document.getElementById("progress-bar-fill").style.width = val + "%";
-      document.getElementById("progress-text").innerText = val + "%";
-      document.getElementById("progress-slider").value = val;
-      document.getElementById("progress-number").value = val;
-    }
+        function persistLocalState() {
+            try {
+                localStorage.setItem(LS_KEY, JSON.stringify({ usersMap, workspacesMap, siteConfig }));
+            } catch (e) {}
+        }
 
-    function syncProgressInput(val) {
-      document.getElementById("progress-number").value = val;
-    }
+        // ---- Toast Notification Helper ----
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-500/20 border-emerald-400/40 text-emerald-100',
+                error: 'bg-rose-500/20 border-rose-400/40 text-rose-100',
+                info: 'bg-slate-800/90 border-white/15 text-slate-100'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-semibold shadow-xl backdrop-blur-md transition-all ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
 
-    function syncProgressSlider(val) {
-      document.getElementById("progress-slider").value = val;
-    }
+        // ---- Custom Confirm Dialog (No alert/confirm) ----
+        let confirmResolve = null;
+        function customConfirm(title, message) {
+            return new Promise((resolve) => {
+                confirmResolve = resolve;
+                document.getElementById('confirmTitle').textContent = title;
+                document.getElementById('confirmMessage').textContent = message;
+                document.getElementById('confirmModal').classList.remove('hidden');
+            });
+        }
+        document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+            document.getElementById('confirmModal').classList.add('hidden');
+            if (confirmResolve) confirmResolve(false);
+        });
+        document.getElementById('confirmOkBtn').addEventListener('click', () => {
+            document.getElementById('confirmModal').classList.add('hidden');
+            if (confirmResolve) confirmResolve(true);
+        });
 
-    function saveProgress() {
-      const val = document.getElementById("progress-number").value;
-      applyProgress(val);
-      localStorage.setItem("custom_project_progress", val);
-      
-      const msg = document.getElementById("progress-msg");
-      msg.style.color = "#2ed573";
-      msg.innerText = `Project progress updated to ${val}%!`;
-    }
+        // ---- Strict View Switcher (Only ONE view visible at a time) ----
+        function showView(viewId) {
+            const views = ['login-view', 'welcome-view', 'workspace-view', 'admin-view'];
+            views.forEach(id => {
+                const el = document.getElementById(id);
+                if (id === viewId) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
 
-    function saveNotepad() {
-      const notes = document.getElementById("shared-notepad").value;
-      localStorage.setItem("custom_shared_notepad", notes);
-      const msg = document.getElementById("notepad-msg");
-      msg.innerText = "Notepad saved successfully!";
-      setTimeout(() => { msg.innerText = ""; }, 2500);
-    }
+        // ---- Safe Workspace Getter ----
+        function getWorkspaceData(username) {
+            const key = String(username || '').toLowerCase();
+            if (!workspacesMap[key]) {
+                const firstId = 'tab-default-1';
+                workspacesMap[key] = {
+                    chatHistory: [],
+                    notepadTabs: [{ id: firstId, title: 'Untitled 1', content: '', updatedAt: new Date().toLocaleTimeString() }],
+                    activeTabId: firstId,
+                    notes: '',
+                    updatedAt: ''
+                };
+            }
+            const ws = workspacesMap[key];
+            if (!Array.isArray(ws.chatHistory)) ws.chatHistory = [];
+            if (!Array.isArray(ws.notepadTabs) || ws.notepadTabs.length === 0) {
+                const firstId = 'tab-default-1';
+                ws.notepadTabs = [{ id: firstId, title: 'Untitled 1', content: ws.notes || '', updatedAt: new Date().toLocaleTimeString() }];
+                ws.activeTabId = firstId;
+            }
+            if (!ws.activeTabId || !ws.notepadTabs.some(t => t.id === ws.activeTabId)) {
+                ws.activeTabId = ws.notepadTabs[0].id;
+            }
+            return ws;
+        }
 
-    function applyPdfUrl(url) {
-      document.querySelectorAll(".pdf-link-target").forEach(el => {
-        el.href = url;
-      });
-      document.getElementById("pdf-url-input").value = url;
-    }
+        async function saveWorkspaceToCloud(username, patch) {
+            const key = String(username || '').toLowerCase();
+            const ws = getWorkspaceData(key);
+            Object.assign(ws, patch, { updatedAt: new Date().toLocaleTimeString() });
+            persistLocalState();
+            if (db && fbReady) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workspaces', key), ws, { merge: true });
+                } catch (err) {
+                    console.error('Save workspace failed:', err);
+                }
+            }
+        }
 
-    function updatePdfLink() {
-      const newUrl = document.getElementById("pdf-url-input").value.trim();
-      const msg = document.getElementById("link-msg");
+        async function saveUserToCloud(userObj) {
+            const key = userObj.username.toLowerCase();
+            usersMap[key] = userObj;
+            persistLocalState();
+            if (db && fbReady) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', key), userObj, { merge: true });
+                } catch (err) {
+                    console.error('Save user failed:', err);
+                }
+            }
+        }
 
-      if (!newUrl) {
-        msg.style.color = "#ff4757";
-        msg.innerText = "Please enter a valid URL.";
-        return;
-      }
+        // ---- Firebase Initialization ----
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config === 'undefined') return;
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
 
-      currentPdfUrl = newUrl;
-      localStorage.setItem("custom_pdf_url", newUrl);
-      applyPdfUrl(newUrl);
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                if (!auth.currentUser) return;
+                fbReady = true;
 
-      msg.style.color = "#2ed573";
-      msg.innerText = "This year's document link updated successfully across the page!";
-    }
+                // Listen to Users collection
+                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'users'), (snap) => {
+                    if (snap.empty) {
+                        // Seed default leaders
+                        saveUserToCloud(DEFAULT_USERS.eekshith);
+                        saveUserToCloud(DEFAULT_USERS.leader2);
+                    } else {
+                        const loaded = {};
+                        snap.forEach(d => {
+                            const data = d.data();
+                            if (data && data.username) loaded[data.username.toLowerCase()] = data;
+                        });
+                        // Ensure primary leaders always exist
+                        usersMap = { ...DEFAULT_USERS, ...loaded };
+                        if (currentUser) {
+                            const fresh = usersMap[currentUser.username.toLowerCase()];
+                            if (fresh) currentUser = fresh;
+                        }
+                        refreshAllUI();
+                    }
+                }, (err) => console.error('Users listener error:', err));
 
-    function applyLastYearUrl(url) {
-      document.querySelectorAll(".last-year-link-target").forEach(el => {
-        el.href = url;
-      });
-      document.getElementById("last-year-url-input").value = url === "#" ? "" : url;
-    }
+                // Listen to Workspaces collection
+                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'workspaces'), (snap) => {
+                    snap.forEach(d => {
+                        workspacesMap[d.id.toLowerCase()] = d.data();
+                    });
+                    refreshAllUI();
+                }, (err) => console.error('Workspaces listener error:', err));
 
-    function updateLastYearLink() {
-      const newUrl = document.getElementById("last-year-url-input").value.trim();
-      const msg = document.getElementById("last-year-link-msg");
+                // Listen to Global Config
+                onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), (snap) => {
+                    if (snap.exists()) {
+                        siteConfig = { ...DEFAULT_CONFIG, ...snap.data() };
+                        renderConfigUI();
+                    } else {
+                        setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), DEFAULT_CONFIG, { merge: true }).catch(() => {});
+                    }
+                }, (err) => console.error('Config listener error:', err));
 
-      if (!newUrl) {
-        msg.style.color = "#ff4757";
-        msg.innerText = "Please enter a valid enterprise link.";
-        return;
-      }
+            } catch (e) {
+                console.warn('Running with in-memory fallback:', e);
+            }
+        }
 
-      lastYearUrl = newUrl;
-      localStorage.setItem("custom_last_year_url", newUrl);
-      applyLastYearUrl(newUrl);
+        // ---- Refresh Helper ----
+        function refreshAllUI() {
+            renderConfigUI();
+            if (!currentUser) return;
+            renderWelcomeUI();
+            renderChatUI();
+            renderHeadingsChecklist();
+            renderNotepadTabs();
+            updateNotepadStatusBar();
+            if (currentUser.role === 'admin') {
+                renderAdminUsersTable();
+                renderMirrorUI();
+            }
+        }
 
-      msg.style.color = "#2ed573";
-      msg.innerText = "Last year's project link updated successfully!";
-    }
+        // ---- Login View Logic ----
+        const loginForm = document.getElementById('loginForm');
+        const loginUsername = document.getElementById('loginUsername');
+        const loginPassword = document.getElementById('loginPassword');
+        const loginError = document.getElementById('loginError');
+        const loginErrorText = document.getElementById('loginErrorText');
 
-    function applyModelFile(filename) {
-      document.getElementById("cad-viewer").src = filename;
-      document.getElementById("model-url-input").value = filename;
-    }
+        document.getElementById('toggleLoginPassword').addEventListener('click', () => {
+            const isPwd = loginPassword.type === 'password';
+            loginPassword.type = isPwd ? 'text' : 'password';
+            document.getElementById('toggleLoginPassword').innerHTML = `<i data-lucide="${isPwd ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+            lucide.createIcons();
+        });
 
-    function updateModelUrl() {
-      const newFile = document.getElementById("model-url-input").value.trim();
-      const msg = document.getElementById("model-msg");
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = loginUsername.value.trim().toLowerCase();
+            const p = loginPassword.value;
+            const found = usersMap[u] || DEFAULT_USERS[u];
 
-      if (!newFile) {
-        msg.style.color = "#ff4757";
-        msg.innerText = "Please enter a valid file name.";
-        return;
-      }
+            if (!found || found.password !== p) {
+                loginErrorText.textContent = 'Invalid username or password. Please check your credentials.';
+                loginError.classList.remove('hidden');
+                return;
+            }
+            loginError.classList.add('hidden');
+            currentUser = found;
+            sessionStorage.setItem('nd_active_user', found.username.toLowerCase());
+            loginForm.reset();
+            refreshAllUI();
+            showView('welcome-view');
+            showToast(`Welcome back, ${found.displayName || found.username}!`, 'success');
+        });
 
-      currentModelFile = newFile;
-      localStorage.setItem("custom_model_file", newFile);
-      applyModelFile(newFile);
+        function handleLogout() {
+            currentUser = null;
+            sessionStorage.removeItem('nd_active_user');
+            showView('login-view');
+            showToast('Signed out safely.', 'info');
+        }
+        document.getElementById('welcomeLogoutBtn').addEventListener('click', handleLogout);
+        document.getElementById('wsLogoutBtn').addEventListener('click', handleLogout);
+        document.getElementById('adminLogoutBtn').addEventListener('click', handleLogout);
 
-      msg.style.color = "#2ed573";
-      msg.innerText = "3D model file updated successfully!";
-    }
+        // ---- Welcome Hub UI ----
+        function renderWelcomeUI() {
+            if (!currentUser) return;
+            const displayName = currentUser.displayName || currentUser.username;
+            document.getElementById('welcomeGreeting').textContent = `Hi, ${displayName}!`;
+            document.getElementById('welcomeChapterBadge').innerHTML = `<i data-lucide="compass" class="w-3.5 h-3.5"></i><span>${currentUser.chapter || 'General Mission Team'}</span>`;
+            document.getElementById('welcomeRoleBadge').textContent = currentUser.role === 'admin' ? 'Admin / Leader' : 'Student';
+            document.getElementById('wsUserBadge').textContent = displayName;
+            document.getElementById('wsRoleBadge').textContent = currentUser.role === 'admin' ? 'Admin' : 'Student';
 
-    function handleLogin() {
-      const nameInput = document.getElementById("login-name").value.trim();
-      const passInput = document.getElementById("login-pass").value.trim();
-      const errorDiv = document.getElementById("login-error");
+            const isAdmin = currentUser.role === 'admin';
+            document.getElementById('welcomeAdminBtn').classList.toggle('hidden', !isAdmin);
+            document.getElementById('wsAdminBtn').classList.toggle('hidden', !isAdmin);
 
-      const foundUser = usersDatabase.find(
-        u => u.name.toLowerCase() === nameInput.toLowerCase() && u.pass === passInput
-      );
+            const headings = Array.isArray(currentUser.headings) ? currentUser.headings : [];
+            const remaining = headings.filter(h => !h.done).length;
+            const badge = document.getElementById('welcomeHeadingsLeftBadge');
+            if (headings.length === 0) {
+                badge.textContent = 'No headings yet';
+                badge.className = 'inline-flex items-center px-3 py-1 rounded-full bg-slate-500/15 border border-white/15 text-slate-300 text-xs font-semibold';
+            } else if (remaining === 0) {
+                badge.textContent = 'All done!';
+                badge.className = 'inline-flex items-center px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold';
+            } else {
+                badge.textContent = `${remaining} left`;
+                badge.className = 'inline-flex items-center px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-bold';
+            }
+        }
 
-      if (foundUser) {
-        currentUser = foundUser;
-        errorDiv.innerText = "";
-        initializeDashboard();
-      } else {
-        errorDiv.innerText = "Invalid Username or Password (use leader / admin123).";
-      }
-    }
+        function openWorkspaceTab(tabName) {
+            activeWsTab = tabName;
+            document.querySelectorAll('.ws-tab-btn').forEach(btn => {
+                const active = btn.dataset.wsTab === tabName;
+                btn.className = `ws-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
+                    active ? 'bg-cyan-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-white/5'
+                }`;
+            });
+            document.querySelectorAll('.ws-panel').forEach(p => {
+                p.classList.toggle('hidden', p.id !== `wsPanel-${tabName}`);
+            });
+            showView('workspace-view');
+            if (tabName === 'notepad') loadNotepadEditor();
+        }
 
-    function initializeDashboard() {
-      document.getElementById("login-screen").classList.add("hidden");
-      document.getElementById("app-content").classList.remove("hidden");
+        document.getElementById('welcomeOpenGeminiCard').addEventListener('click', () => openWorkspaceTab('gemini'));
+        document.getElementById('welcomeOpenHeadingsCard').addEventListener('click', () => openWorkspaceTab('headings'));
+        document.getElementById('welcomeOpenNotepadBtn').addEventListener('click', () => openWorkspaceTab('notepad'));
+        document.getElementById('welcomeOpenDocBtn').addEventListener('click', () => openWorkspaceTab('doc'));
+        document.getElementById('welcomeAdminBtn').addEventListener('click', () => { renderAdminUsersTable(); renderMirrorUI(); showView('admin-view'); });
+        document.getElementById('wsAdminBtn').addEventListener('click', () => { renderAdminUsersTable(); renderMirrorUI(); showView('admin-view'); });
+        document.getElementById('wsBackToWelcomeBtn').addEventListener('click', () => { renderWelcomeUI(); showView('welcome-view'); });
+        document.getElementById('adminBackToWelcomeBtn').addEventListener('click', () => { renderWelcomeUI(); showView('welcome-view'); });
 
-      document.getElementById("user-display").innerText = currentUser.name;
-      const badge = document.getElementById("user-role-badge");
-      const adminPanel = document.getElementById("admin-panel");
+        document.querySelectorAll('.ws-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => openWorkspaceTab(btn.dataset.wsTab));
+        });
 
-      if (currentUser.role === "Leader") {
-        badge.innerText = "PROJECT LEADER";
-        badge.className = "badge badge-leader";
-        adminPanel.classList.remove("hidden");
-      } else {
-        badge.innerText = "TEAM MEMBER";
-        badge.className = "badge badge-member";
-        adminPanel.classList.add("hidden");
-      }
+        // ---- Gemini Sub-tabs ----
+        const geminiSubBuiltInBtn = document.getElementById('geminiSubBuiltInBtn');
+        const geminiSubWebBtn = document.getElementById('geminiSubWebBtn');
+        geminiSubBuiltInBtn.addEventListener('click', () => {
+            document.getElementById('geminiSubBuiltIn').classList.remove('hidden');
+            document.getElementById('geminiSubWeb').classList.add('hidden');
+            geminiSubBuiltInBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition-all';
+            geminiSubWebBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all';
+        });
+        geminiSubWebBtn.addEventListener('click', () => {
+            document.getElementById('geminiSubBuiltIn').classList.add('hidden');
+            document.getElementById('geminiSubWeb').classList.remove('hidden');
+            geminiSubWebBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition-all';
+            geminiSubBuiltInBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all';
+        });
 
-      renderRoster();
-    }
+        // ---- Built-in Gemini Chat Logic ----
+        function renderChatMessagesInto(container, history) {
+            container.innerHTML = '';
+            if (!history || history.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 p-6">
+                        <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-400/20 flex items-center justify-center mb-3">
+                            <i data-lucide="sparkles" class="w-6 h-6 text-cyan-300"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-200">No messages yet</p>
+                        <p class="text-xs text-slate-500 mt-1 max-w-xs">Ask Gemini anything about your Nava Dharani Space Settlement chapter. Everything auto-saves to your account.</p>
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+            history.forEach(msg => {
+                const wrap = document.createElement('div');
+                if (msg.role === 'user') {
+                    wrap.className = 'flex justify-end';
+                    wrap.innerHTML = `<div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-cyan-600/90 text-white px-4 py-2.5 text-sm shadow"></div>`;
+                    wrap.firstChild.textContent = msg.text;
+                } else if (msg.role === 'leader') {
+                    wrap.className = 'flex justify-start';
+                    wrap.innerHTML = `<div class="max-w-[88%] rounded-2xl rounded-tl-sm bg-indigo-500/20 border border-indigo-400/40 text-indigo-100 px-4 py-2.5 text-sm shadow"><div class="text-[10px] font-bold uppercase tracking-wider text-indigo-300 mb-1">Leader Feedback</div><div class="msg-body whitespace-pre-wrap"></div></div>`;
+                    wrap.querySelector('.msg-body').textContent = msg.text;
+                } else {
+                    wrap.className = 'flex justify-start';
+                    wrap.innerHTML = `<div class="max-w-[88%] rounded-2xl rounded-tl-sm bg-slate-900 border border-white/10 text-slate-100 px-4 py-2.5 text-sm shadow whitespace-pre-wrap"></div>`;
+                    wrap.firstChild.textContent = msg.text;
+                }
+                container.appendChild(wrap);
+            });
+            container.scrollTop = container.scrollHeight;
+            lucide.createIcons();
+        }
 
-    function addPerson() {
-      const name = document.getElementById("new-user-name").value.trim();
-      const pass = document.getElementById("new-user-pass").value.trim();
-      const msg = document.getElementById("admin-msg");
+        function renderChatUI() {
+            if (!currentUser) return;
+            const ws = getWorkspaceData(currentUser.username);
+            renderChatMessagesInto(document.getElementById('wsChatMessages'), ws.chatHistory);
+        }
 
-      if (!name || !pass) {
-        msg.style.color = "#ff4757";
-        msg.innerText = "Please enter both name and password.";
-        return;
-      }
+        async function callGeminiAPI(prompt, history) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const contents = (history || [])
+                .filter(m => m.role === 'user' || m.role === 'model')
+                .slice(-10)
+                .map(m => ({ role: m.role, parts: [{ text: m.text }] }));
+            contents.push({ role: 'user', parts: [{ text: prompt }] });
 
-      usersDatabase.push({ name: name, pass: pass, role: "Team Member" });
-      document.getElementById("new-user-name").value = "";
-      document.getElementById("new-user-pass").value = "";
-      msg.style.color = "#2ed573";
-      msg.innerText = `Successfully added ${name}!`;
-      renderRoster();
-    }
+            const payload = {
+                contents,
+                systemInstruction: {
+                    parts: [{ text: `You are Gemini, helping a student (${currentUser?.displayName || 'Student'}) working on the Nava Dharani NSS Space Settlement Project 2026–2027 (Chapter: ${currentUser?.chapter || 'General'}). Keep answers clear, encouraging, well-structured, and concise.` }]
+                }
+            };
 
-    function renderRoster() {
-      const tbody = document.getElementById("roster-body");
-      tbody.innerHTML = "";
-      usersDatabase.forEach(u => {
-        tbody.innerHTML += `<tr>
-          <td>${u.name}</td>
-          <td>${u.role}</td>
-          <td><span style="color:${u.role === 'Leader' ? '#ff4757' : '#2ed573'};">${u.role === 'Leader' ? 'Full Control' : 'Standard View'}</span></td>
-        </tr>`;
-      });
-    }
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) return text;
+                    throw new Error('Empty response');
+                } catch (err) {
+                    if (attempt === delays.length) {
+                        return 'I could not reach Gemini right now. Please try again in a moment, or use the "Gemini Web View" tab above.';
+                    }
+                    await new Promise(r => setTimeout(r, delays[attempt]));
+                }
+            }
+        }
 
-    function scrollToSection(id) {
-      document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
-    }
+        document.getElementById('wsChatForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const input = document.getElementById('wsChatInput');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
 
-    function logout() {
-      currentUser = null;
-      document.getElementById("login-name").value = "";
-      document.getElementById("login-pass").value = "";
-      document.getElementById("app-content").classList.add("hidden");
-      document.getElementById("login-screen").classList.remove("hidden");
-    }
-  </script>
+            const ws = getWorkspaceData(currentUser.username);
+            ws.chatHistory.push({ role: 'user', text, ts: new Date().toLocaleTimeString() });
+            renderChatUI();
+            await saveWorkspaceToCloud(currentUser.username, { chatHistory: ws.chatHistory });
+
+            const sendBtn = document.getElementById('wsChatSendBtn');
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>`;
+            lucide.createIcons();
+
+            const reply = await callGeminiAPI(text, ws.chatHistory.slice(0, -1));
+            ws.chatHistory.push({ role: 'model', text: reply, ts: new Date().toLocaleTimeString() });
+            renderChatUI();
+            await saveWorkspaceToCloud(currentUser.username, { chatHistory: ws.chatHistory });
+
+            sendBtn.disabled = false;
+            sendBtn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span class="hidden sm:inline">Send</span>`;
+            lucide.createIcons();
+        });
+
+        document.getElementById('wsClearChatBtn').addEventListener('click', async () => {
+            if (!currentUser) return;
+            const ok = await customConfirm('Clear Gemini Chat?', 'This will delete your saved chat history from the cloud.');
+            if (!ok) return;
+            await saveWorkspaceToCloud(currentUser.username, { chatHistory: [] });
+            renderChatUI();
+            showToast('Chat history cleared.', 'info');
+        });
+
+        // ---- Headings Checklist UI ----
+        function renderHeadingsChecklist() {
+            if (!currentUser) return;
+            const list = document.getElementById('wsHeadingsChecklist');
+            const headings = Array.isArray(currentUser.headings) ? currentUser.headings : [];
+            const doneCount = headings.filter(h => h.done).length;
+            const pct = headings.length ? Math.round((doneCount / headings.length) * 100) : 0;
+
+            document.getElementById('wsHeadingsProgressText').textContent = `${doneCount} of ${headings.length} headings completed`;
+            document.getElementById('wsHeadingsProgressBar').style.width = `${pct}%`;
+
+            list.innerHTML = '';
+            if (headings.length === 0) {
+                list.innerHTML = `<div class="p-8 text-center rounded-2xl bg-slate-950/50 border border-white/10 text-slate-400 text-sm">No headings have been assigned to you yet. Check back after your Team Leader updates your list!</div>`;
+                return;
+            }
+            headings.forEach(h => {
+                const row = document.createElement('label');
+                row.className = `flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all ${
+                    h.done ? 'bg-emerald-500/10 border-emerald-400/30 text-emerald-100' : 'bg-slate-950/60 border-white/10 text-slate-100 hover:border-cyan-400/40'
+                }`;
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = !!h.done;
+                cb.className = 'w-5 h-5 rounded accent-emerald-500 shrink-0';
+                cb.addEventListener('change', async () => {
+                    h.done = cb.checked;
+                    await saveUserToCloud(currentUser);
+                    renderHeadingsChecklist();
+                    renderWelcomeUI();
+                    showToast(h.done ? 'Heading marked completed!' : 'Heading marked pending.', 'success');
+                });
+                const span = document.createElement('span');
+                span.className = `text-sm flex-1 ${h.done ? 'line-through text-emerald-200/80' : 'font-medium'}`;
+                span.textContent = h.text;
+                const pill = document.createElement('span');
+                pill.className = `text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${h.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/15 text-amber-200'}`;
+                pill.textContent = h.done ? 'Completed' : 'Pending';
+                row.append(cb, span, pill);
+                list.appendChild(row);
+            });
+        }
+
+        // ---- Windows 11 Multi-Tab Notepad ----
+        const wsNotesEditor = document.getElementById('wsNotesEditor');
+        const notepadTabBar = document.getElementById('notepadTabBar');
+
+        function updateNotepadStatusBar() {
+            const text = wsNotesEditor.value || '';
+            const chars = text.length;
+            const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+            const pos = wsNotesEditor.selectionStart || 0;
+            const lines = text.slice(0, pos).split('\n');
+            document.getElementById('npCursorPos').textContent = `Ln ${lines.length}, Col ${lines[lines.length - 1].length + 1}`;
+            document.getElementById('npCharCount').textContent = `${chars} ${chars === 1 ? 'character' : 'characters'}`;
+            document.getElementById('npWordCount').textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
+        }
+
+        function loadNotepadEditor() {
+            if (!currentUser) return;
+            const ws = getWorkspaceData(currentUser.username);
+            const active = ws.notepadTabs.find(t => t.id === ws.activeTabId) || ws.notepadTabs[0];
+            if (document.activeElement !== wsNotesEditor) {
+                wsNotesEditor.value = active ? (active.content || '') : '';
+            }
+            renderNotepadTabs();
+            updateNotepadStatusBar();
+        }
+
+        function renderNotepadTabs() {
+            if (!currentUser) return;
+            const ws = getWorkspaceData(currentUser.username);
+            notepadTabBar.innerHTML = '';
+
+            ws.notepadTabs.forEach(tab => {
+                const isActive = tab.id === ws.activeTabId;
+                const isSaving = tab.id === npSavingTabId;
+                const tabEl = document.createElement('div');
+                tabEl.className = `group flex items-center gap-2 px-3 py-2 rounded-t-xl text-xs font-medium cursor-pointer transition-all shrink-0 max-w-[190px] border border-b-0 ${
+                    isActive ? 'bg-[#0f1320] text-white border-white/15' : 'bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-200 border-transparent'
+                }`;
+
+                if (npRenamingTabId === tab.id) {
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.value = tab.title;
+                    input.className = 'bg-slate-950 text-white text-xs px-1.5 py-0.5 rounded border border-sky-400 w-28 focus:outline-none';
+                    const finish = async () => {
+                        tab.title = input.value.trim() || tab.title;
+                        npRenamingTabId = null;
+                        renderNotepadTabs();
+                        await saveWorkspaceToCloud(currentUser.username, { notepadTabs: ws.notepadTabs, activeTabId: ws.activeTabId });
+                    };
+                    input.addEventListener('blur', finish);
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') input.blur();
+                        if (e.key === 'Escape') { npRenamingTabId = null; renderNotepadTabs(); }
+                    });
+                    tabEl.appendChild(input);
+                    setTimeout(() => { input.focus(); input.select(); }, 0);
+                } else {
+                    const dot = document.createElement('span');
+                    dot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${isSaving ? 'bg-amber-400 pulse-dot' : 'bg-emerald-400/80'}`;
+                    const label = document.createElement('span');
+                    label.className = 'truncate flex-1';
+                    label.textContent = tab.title;
+                    label.addEventListener('dblclick', (e) => {
+                        e.stopPropagation();
+                        npRenamingTabId = tab.id;
+                        renderNotepadTabs();
+                    });
+                    const closeBtn = document.createElement('button');
+                    closeBtn.type = 'button';
+                    closeBtn.className = 'p-0.5 rounded hover:bg-rose-500/25 hover:text-rose-300 opacity-60 group-hover:opacity-100 shrink-0';
+                    closeBtn.innerHTML = '<i data-lucide="x" class="w-3 h-3"></i>';
+                    closeBtn.addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        if ((tab.content || '').trim().length > 0) {
+                            const ok = await customConfirm(`Close "${tab.title}"?`, 'This tab has saved text. Closing it will delete it.');
+                            if (!ok) return;
+                        }
+                        ws.notepadTabs = ws.notepadTabs.filter(t => t.id !== tab.id);
+                        if (ws.notepadTabs.length === 0) {
+                            const fresh = { id: 'tab-' + Date.now(), title: 'Untitled 1', content: '', updatedAt: new Date().toLocaleTimeString() };
+                            ws.notepadTabs = [fresh];
+                            ws.activeTabId = fresh.id;
+                        } else if (ws.activeTabId === tab.id) {
+                            ws.activeTabId = ws.notepadTabs[0].id;
+                        }
+                        loadNotepadEditor();
+                        await saveWorkspaceToCloud(currentUser.username, { notepadTabs: ws.notepadTabs, activeTabId: ws.activeTabId });
+                    });
+                    tabEl.append(dot, label, closeBtn);
+                    tabEl.addEventListener('click', () => {
+                        ws.activeTabId = tab.id;
+                        loadNotepadEditor();
+                        saveWorkspaceToCloud(currentUser.username, { activeTabId: ws.activeTabId });
+                    });
+                }
+                notepadTabBar.appendChild(tabEl);
+            });
+            lucide.createIcons();
+        }
+
+        function createNewNotepadTab() {
+            if (!currentUser) return;
+            const ws = getWorkspaceData(currentUser.username);
+            const t = { id: 'tab-' + Date.now(), title: `Untitled ${ws.notepadTabs.length + 1}`, content: '', updatedAt: new Date().toLocaleTimeString() };
+            ws.notepadTabs.push(t);
+            ws.activeTabId = t.id;
+            wsNotesEditor.value = '';
+            renderNotepadTabs();
+            updateNotepadStatusBar();
+            wsNotesEditor.focus();
+            saveWorkspaceToCloud(currentUser.username, { notepadTabs: ws.notepadTabs, activeTabId: ws.activeTabId });
+        }
+
+        function downloadTxt(filename, content) {
+            const safe = (filename || 'note').replace(/[^a-z0-9_\- ]/gi, '_').trim() || 'note';
+            const blob = new Blob([content || ''], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = safe.endsWith('.txt') ? safe : `${safe}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        document.getElementById('npNewTabBtn').addEventListener('click', createNewNotepadTab);
+        document.getElementById('npToolbarNewBtn').addEventListener('click', createNewNotepadTab);
+        document.getElementById('npRenameBtn').addEventListener('click', () => {
+            if (!currentUser) return;
+            npRenamingTabId = getWorkspaceData(currentUser.username).activeTabId;
+            renderNotepadTabs();
+        });
+        document.getElementById('npDownloadBtn').addEventListener('click', () => {
+            if (!currentUser) return;
+            const ws = getWorkspaceData(currentUser.username);
+            const tab = ws.notepadTabs.find(t => t.id === ws.activeTabId);
+            downloadTxt(tab?.title, wsNotesEditor.value);
+            showToast('Downloaded as .txt', 'success');
+        });
+        document.getElementById('npCopyBtn').addEventListener('click', () => {
+            wsNotesEditor.select();
+            document.execCommand('copy');
+            showToast('Copied all note text!', 'success');
+        });
+        document.getElementById('npWrapBtn').addEventListener('click', () => {
+            npWordWrap = !npWordWrap;
+            wsNotesEditor.style.whiteSpace = npWordWrap ? 'pre-wrap' : 'pre';
+            wsNotesEditor.style.overflowX = npWordWrap ? 'hidden' : 'auto';
+            document.getElementById('npWrapBtn').innerHTML = `<i data-lucide="wrap-text" class="w-3.5 h-3.5"></i><span>Word Wrap: ${npWordWrap ? 'On' : 'Off'}</span>`;
+            lucide.createIcons();
+        });
+        document.getElementById('npFontMinusBtn').addEventListener('click', () => {
+            npFontSize = Math.max(11, npFontSize - 1);
+            wsNotesEditor.style.fontSize = `${npFontSize}px`;
+            document.getElementById('npFontSizeLabel').textContent = `${npFontSize}px`;
+        });
+        document.getElementById('npFontPlusBtn').addEventListener('click', () => {
+            npFontSize = Math.min(26, npFontSize + 1);
+            wsNotesEditor.style.fontSize = `${npFontSize}px`;
+            document.getElementById('npFontSizeLabel').textContent = `${npFontSize}px`;
+        });
+        wsNotesEditor.addEventListener('keyup', updateNotepadStatusBar);
+        wsNotesEditor.addEventListener('click', updateNotepadStatusBar);
+        wsNotesEditor.addEventListener('input', () => {
+            if (!currentUser) return;
+            const ws = getWorkspaceData(currentUser.username);
+            const active = ws.notepadTabs.find(t => t.id === ws.activeTabId);
+            if (!active) return;
+            active.content = wsNotesEditor.value;
+            active.updatedAt = new Date().toLocaleTimeString();
+            npSavingTabId = active.id;
+            updateNotepadStatusBar();
+            document.getElementById('wsSaveStatus').innerHTML = '<i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i><span>Saving...</span>';
+            renderNotepadTabs();
+
+            clearTimeout(noteSaveTimer);
+            noteSaveTimer = setTimeout(async () => {
+                await saveWorkspaceToCloud(currentUser.username, { notepadTabs: ws.notepadTabs, activeTabId: ws.activeTabId, notes: active.content });
+                npSavingTabId = null;
+                document.getElementById('wsSaveStatus').innerHTML = '<i data-lucide="cloud" class="w-3 h-3"></i><span>Cloud Auto-Saved</span>';
+                document.getElementById('wsLastSavedTime').textContent = `Saved ${new Date().toLocaleTimeString()}`;
+                renderNotepadTabs();
+            }, 400);
+        });
+
+        // ---- Global Doc & Config UI ----
+        function renderConfigUI() {
+            document.getElementById('displayDocTitle').textContent = siteConfig.docTitle;
+            document.getElementById('displayDocDesc').textContent = siteConfig.docDesc;
+            document.getElementById('displayDocUrl').textContent = siteConfig.docUrl;
+            document.getElementById('openDocAnchor').href = siteConfig.docUrl;
+            document.getElementById('displayCurrentYearTitle').textContent = siteConfig.currentYearTitle;
+            document.getElementById('displayCurrentYearDesc').textContent = siteConfig.currentYearDesc;
+            document.getElementById('displayLastYearTitle').textContent = siteConfig.lastYearTitle;
+            document.getElementById('displayLastYearDesc').textContent = siteConfig.lastYearDesc;
+            document.getElementById('displayLastYearUrl').textContent = siteConfig.lastYearUrl || DEFAULT_CONFIG.lastYearUrl;
+            document.getElementById('openLastYearDocAnchor').href = siteConfig.lastYearUrl || DEFAULT_CONFIG.lastYearUrl;
+
+            document.getElementById('cfgDocTitle').value = siteConfig.docTitle;
+            document.getElementById('cfgDocUrl').value = siteConfig.docUrl;
+            document.getElementById('cfgDocDesc').value = siteConfig.docDesc;
+            document.getElementById('cfgCurrentYearTitle').value = siteConfig.currentYearTitle;
+            document.getElementById('cfgCurrentYearDesc').value = siteConfig.currentYearDesc;
+            document.getElementById('cfgLastYearTitle').value = siteConfig.lastYearTitle;
+            document.getElementById('cfgLastYearUrl').value = siteConfig.lastYearUrl || DEFAULT_CONFIG.lastYearUrl;
+            document.getElementById('cfgLastYearDesc').value = siteConfig.lastYearDesc;
+        }
+
+        document.getElementById('copyDocLinkBtn').addEventListener('click', () => {
+            const temp = document.createElement('input');
+            temp.value = siteConfig.docUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            temp.remove();
+            showToast('2026–2027 document link copied!', 'success');
+        });
+
+        document.getElementById('copyLastYearDocBtn').addEventListener('click', () => {
+            const temp = document.createElement('input');
+            temp.value = siteConfig.lastYearUrl || DEFAULT_CONFIG.lastYearUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            temp.remove();
+            showToast('2025 project document link copied!', 'success');
+        });
+
+        document.getElementById('adminSettingsForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            siteConfig = {
+                docTitle: document.getElementById('cfgDocTitle').value.trim(),
+                docUrl: document.getElementById('cfgDocUrl').value.trim(),
+                docDesc: document.getElementById('cfgDocDesc').value.trim(),
+                currentYearTitle: document.getElementById('cfgCurrentYearTitle').value.trim(),
+                currentYearDesc: document.getElementById('cfgCurrentYearDesc').value.trim(),
+                lastYearTitle: document.getElementById('cfgLastYearTitle').value.trim(),
+                lastYearUrl: document.getElementById('cfgLastYearUrl').value.trim(),
+                lastYearDesc: document.getElementById('cfgLastYearDesc').value.trim()
+            };
+            persistLocalState();
+            renderConfigUI();
+            if (db && fbReady) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), siteConfig, { merge: true });
+            }
+            showToast('Global doc & project info published worldwide!', 'success');
+        });
+
+        // ---- Admin Tab Switcher ----
+        function switchAdminTab(tab) {
+            activeAdminTab = tab;
+            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+                const active = btn.dataset.adminTab === tab;
+                btn.className = `admin-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
+                    active ? 'bg-indigo-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-white/5'
+                }`;
+            });
+            document.querySelectorAll('.admin-panel').forEach(p => {
+                p.classList.toggle('hidden', p.id !== `adminPanel-${tab}`);
+            });
+            if (tab === 'monitor') renderMirrorUI();
+        }
+        document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
+        });
+
+        // ---- Admin Tab 1: Users & Headings ----
+        document.getElementById('toggleDirPasswordsBtn').addEventListener('click', () => {
+            showDirPasswords = !showDirPasswords;
+            document.getElementById('toggleDirPasswordsBtn').innerHTML = `<i data-lucide="${showDirPasswords ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i><span>${showDirPasswords ? 'Hide Passwords' : 'Show Passwords'}</span>`;
+            renderAdminUsersTable();
+        });
+
+        document.getElementById('adminAddUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('newUsername').value.trim().toLowerCase();
+            if (!username) return;
+            const userObj = {
+                username,
+                displayName: document.getElementById('newDisplayName').value.trim() || username,
+                password: document.getElementById('newPassword').value,
+                role: document.getElementById('newRole').value,
+                chapter: document.getElementById('newChapter').value.trim() || 'General Chapter',
+                headings: []
+            };
+            await saveUserToCloud(userObj);
+            e.target.reset();
+            renderAdminUsersTable();
+            showToast(`Added ${userObj.displayName} (${userObj.role})`, 'success');
+        });
+
+        function renderAdminUsersTable() {
+            const tbody = document.getElementById('adminUsersTableBody');
+            tbody.innerHTML = '';
+            Object.values(usersMap).forEach(u => {
+                const headings = Array.isArray(u.headings) ? u.headings : [];
+                const done = headings.filter(h => h.done).length;
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-white/[0.03] transition-colors';
+                tr.innerHTML = `
+                    <td class="px-4 py-3">
+                        <div class="font-bold text-white">${u.displayName || u.username}</div>
+                        <div class="text-[11px] text-slate-400 font-mono">@${u.username}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${u.role === 'admin' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-cyan-500/15 text-cyan-300'}">${u.role}</span>
+                    </td>
+                    <td class="px-4 py-3 font-mono text-xs text-slate-300">${showDirPasswords ? u.password : '••••••••'}</td>
+                    <td class="px-4 py-3 text-slate-300">${u.chapter || '—'}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-300">${done}/${headings.length} done</span>
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                        <div class="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                            <button data-act="headings" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/25 text-emerald-200 text-xs font-semibold">Assign Headings</button>
+                            <button data-act="mirror" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/25 text-cyan-200 text-xs font-semibold">See Gemini &amp; Notepad</button>
+                            ${u.username.toLowerCase() !== 'eekshith'
+                                ? `<button data-act="delete" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 text-rose-200 text-xs font-semibold">Delete</button>`
+                                : `<span class="text-[10px] text-slate-500 px-2">Protected</span>`}
+                        </div>
+                    </td>`;
+                tr.querySelector('[data-act="headings"]').addEventListener('click', () => openHeadingsModal(u.username));
+                tr.querySelector('[data-act="mirror"]').addEventListener('click', () => {
+                    mirrorSelectedUsername = u.username.toLowerCase();
+                    mirrorActiveTabId = null;
+                    switchAdminTab('monitor');
+                });
+                const delBtn = tr.querySelector('[data-act="delete"]');
+                if (delBtn) {
+                    delBtn.addEventListener('click', async () => {
+                        const ok = await customConfirm(`Delete @${u.username}?`, 'This user will no longer be able to sign in.');
+                        if (!ok) return;
+                        delete usersMap[u.username.toLowerCase()];
+                        if (db && fbReady) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', u.username.toLowerCase()));
+                        renderAdminUsersTable();
+                        showToast(`Deleted @${u.username}`, 'info');
+                    });
+                }
+                tbody.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        // ---- Assign Headings Modal ----
+        function openHeadingsModal(username) {
+            headingsModalUsername = username.toLowerCase();
+            const u = usersMap[headingsModalUsername];
+            if (!u) return;
+            document.getElementById('headingsModalSubtitle').textContent = `Manage headings for ${u.displayName || u.username} (${u.chapter || 'General'})`;
+            renderModalHeadingsList();
+            document.getElementById('headingsModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function renderModalHeadingsList() {
+            const u = usersMap[headingsModalUsername];
+            const container = document.getElementById('adminHeadingsList');
+            container.innerHTML = '';
+            const headings = Array.isArray(u?.headings) ? u.headings : [];
+            if (headings.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No headings assigned yet. Add one above!</p>`;
+                return;
+            }
+            headings.forEach(h => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/60 border border-white/10';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2 h-2 rounded-full shrink-0 ${h.done ? 'bg-emerald-400' : 'bg-amber-400'}"></span>
+                        <span class="text-xs text-slate-100 truncate">${h.text}</span>
+                    </div>
+                    <button type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-rose-500/15 shrink-0">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>`;
+                row.querySelector('button').addEventListener('click', async () => {
+                    u.headings = u.headings.filter(x => x.id !== h.id);
+                    await saveUserToCloud(u);
+                    renderModalHeadingsList();
+                    renderAdminUsersTable();
+                });
+                container.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        document.getElementById('adminAddHeadingForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const u = usersMap[headingsModalUsername];
+            const input = document.getElementById('adminNewHeadingInput');
+            const text = input.value.trim();
+            if (!u || !text) return;
+            if (!Array.isArray(u.headings)) u.headings = [];
+            u.headings.push({ id: 'h-' + Date.now(), text, done: false });
+            input.value = '';
+            await saveUserToCloud(u);
+            renderModalHeadingsList();
+            renderAdminUsersTable();
+            showToast('Heading assigned!', 'success');
+        });
+
+        document.getElementById('closeHeadingsModalBtn').addEventListener('click', () => document.getElementById('headingsModal').classList.add('hidden'));
+        document.getElementById('doneHeadingsModalBtn').addEventListener('click', () => document.getElementById('headingsModal').classList.add('hidden'));
+
+        // ---- Admin Tab 2: Live Monitor (See What They See) ----
+        const mirrorSubNotepadBtn = document.getElementById('mirrorSubNotepadBtn');
+        const mirrorSubHeadingsBtn = document.getElementById('mirrorSubHeadingsBtn');
+        mirrorSubNotepadBtn.addEventListener('click', () => {
+            document.getElementById('mirrorSubNotepadPane').classList.remove('hidden');
+            document.getElementById('mirrorSubHeadingsPane').classList.add('hidden');
+            mirrorSubNotepadBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition-colors';
+            mirrorSubHeadingsBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-colors';
+        });
+        mirrorSubHeadingsBtn.addEventListener('click', () => {
+            document.getElementById('mirrorSubNotepadPane').classList.add('hidden');
+            document.getElementById('mirrorSubHeadingsPane').classList.remove('hidden');
+            mirrorSubHeadingsBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition-colors';
+            mirrorSubNotepadBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-colors';
+        });
+
+        function renderMirrorUI() {
+            const allUsers = Object.values(usersMap);
+            if (!mirrorSelectedUsername || !usersMap[mirrorSelectedUsername]) {
+                mirrorSelectedUsername = allUsers[0]?.username?.toLowerCase() || null;
+            }
+            const pills = document.getElementById('mirrorStudentPills');
+            pills.innerHTML = '';
+            allUsers.forEach(u => {
+                const active = u.username.toLowerCase() === mirrorSelectedUsername;
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = `px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${
+                    active ? 'bg-cyan-600 border-cyan-400 text-white shadow' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
+                }`;
+                b.textContent = `${u.displayName || u.username} (@${u.username})`;
+                b.addEventListener('click', () => {
+                    mirrorSelectedUsername = u.username.toLowerCase();
+                    mirrorActiveTabId = null;
+                    renderMirrorUI();
+                });
+                pills.appendChild(b);
+            });
+
+            if (mirrorSelectedUsername && usersMap[mirrorSelectedUsername]) {
+                const u = usersMap[mirrorSelectedUsername];
+                const ws = getWorkspaceData(mirrorSelectedUsername);
+                document.getElementById('mirrorBannerText').textContent = `Viewing: ${u.displayName || u.username} (${u.chapter || 'General'})`;
+                renderChatMessagesInto(document.getElementById('mirrorChatMessages'), ws.chatHistory);
+
+                // Render student's Notepad tabs
+                if (!mirrorActiveTabId || !ws.notepadTabs.some(t => t.id === mirrorActiveTabId)) {
+                    mirrorActiveTabId = ws.activeTabId || ws.notepadTabs[0].id;
+                }
+                const tabBar = document.getElementById('mirrorNotepadTabBar');
+                tabBar.innerHTML = '';
+                ws.notepadTabs.forEach(t => {
+                    const tb = document.createElement('button');
+                    tb.type = 'button';
+                    tb.className = `px-3 py-1.5 rounded-t-lg text-xs font-medium shrink-0 max-w-[160px] truncate border border-b-0 ${
+                        t.id === mirrorActiveTabId ? 'bg-[#0f1320] text-cyan-200 border-cyan-400/30' : 'bg-white/[0.03] text-slate-400 border-transparent hover:text-white'
+                    }`;
+                    tb.textContent = t.title;
+                    tb.addEventListener('click', () => {
+                        mirrorActiveTabId = t.id;
+                        renderMirrorUI();
+                    });
+                    tabBar.appendChild(tb);
+                });
+                const curTab = ws.notepadTabs.find(t => t.id === mirrorActiveTabId) || ws.notepadTabs[0];
+                const noteText = curTab?.content || '';
+                document.getElementById('mirrorNotesView').value = noteText;
+                const wCount = noteText.trim() ? noteText.trim().split(/\s+/).length : 0;
+                document.getElementById('mirrorNpStats').textContent = `${noteText.length} characters | ${wCount} words | UTF-8`;
+
+                // Render student's Headings Status
+                const hp = document.getElementById('mirrorSubHeadingsPane');
+                hp.innerHTML = '';
+                const headings = Array.isArray(u.headings) ? u.headings : [];
+                if (headings.length === 0) {
+                    hp.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No headings assigned to this student.</p>`;
+                } else {
+                    headings.forEach(h => {
+                        const d = document.createElement('div');
+                        d.className = `flex items-center justify-between gap-2 p-3 rounded-xl border text-xs ${h.done ? 'bg-emerald-500/10 border-emerald-400/25 text-emerald-200' : 'bg-slate-950/60 border-white/10 text-slate-200'}`;
+                        d.innerHTML = `<span>${h.text}</span><span class="font-bold shrink-0">${h.done ? '✓ Done' : 'Pending'}</span>`;
+                        hp.appendChild(d);
+                    });
+                }
+            }
+
+            // Team Overview Grid
+            const grid = document.getElementById('mirrorTeamOverviewGrid');
+            grid.innerHTML = '';
+            allUsers.forEach(u => {
+                const ws = getWorkspaceData(u.username);
+                const lastUserMsg = [...(ws.chatHistory || [])].reverse().find(m => m.role === 'user');
+                const headings = Array.isArray(u.headings) ? u.headings : [];
+                const done = headings.filter(h => h.done).length;
+                const card = document.createElement('div');
+                card.className = 'glass border border-white/10 hover:border-cyan-400/40 rounded-2xl p-4 space-y-2 cursor-pointer transition-all';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="font-bold text-sm text-white">${u.displayName || u.username}</div>
+                        <span class="text-[11px] font-semibold text-emerald-300">${done}/${headings.length} headings</span>
+                    </div>
+                    <div class="text-[11px] text-cyan-300">${u.chapter || 'General'}</div>
+                    <p class="text-xs text-slate-400 line-clamp-2">${lastUserMsg ? 'Last prompt: ' + lastUserMsg.text : 'No Gemini prompts yet.'}</p>`;
+                card.addEventListener('click', () => {
+                    mirrorSelectedUsername = u.username.toLowerCase();
+                    mirrorActiveTabId = null;
+                    renderMirrorUI();
+                });
+                grid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        document.getElementById('mirrorNpDownloadBtn').addEventListener('click', () => {
+            if (!mirrorSelectedUsername) return;
+            const ws = getWorkspaceData(mirrorSelectedUsername);
+            const curTab = ws.notepadTabs.find(t => t.id === mirrorActiveTabId) || ws.notepadTabs[0];
+            downloadTxt(`${mirrorSelectedUsername}_${curTab?.title || 'note'}`, curTab?.content || '');
+            showToast('Downloaded student note as .txt', 'success');
+        });
+
+        document.getElementById('mirrorFeedbackForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!mirrorSelectedUsername) return;
+            const input = document.getElementById('mirrorFeedbackInput');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            const ws = getWorkspaceData(mirrorSelectedUsername);
+            ws.chatHistory.push({ role: 'leader', text, ts: new Date().toLocaleTimeString() });
+            await saveWorkspaceToCloud(mirrorSelectedUsername, { chatHistory: ws.chatHistory });
+            renderMirrorUI();
+            showToast('Leader feedback sent!', 'success');
+        });
+
+        // ---- Boot Sequence ----
+        lucide.createIcons();
+        const savedUsername = sessionStorage.getItem('nd_active_user');
+        if (savedUsername && (usersMap[savedUsername] || DEFAULT_USERS[savedUsername])) {
+            currentUser = usersMap[savedUsername] || DEFAULT_USERS[savedUsername];
+            refreshAllUI();
+            showView('welcome-view');
+        } else {
+            showView('login-view');
+        }
+        initFirebase();
+    </script>
 </body>
 </html>
