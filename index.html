@@ -7,73 +7,348 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --cyan: #22d3ee;
+      --indigo: #818cf8;
+      --emerald: #34d399;
+    }
+    * { box-sizing: border-box; }
     body {
       font-family: 'Inter', sans-serif;
-      background-color: #050814;
+      background-color: #030612;
       color: #f8fafc;
-      background-image:
-        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.12) 0%, transparent 40%),
-        radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.14) 0%, transparent 45%),
-        radial-gradient(circle at 50% 90%, rgba(14, 165, 233, 0.08) 0%, transparent 50%);
       min-height: 100vh;
+      overflow-x: hidden;
     }
-    .glass {
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-    }
+    h1, h2, h3, .font-display { font-family: 'Space Grotesk', 'Inter', sans-serif; }
     .mono { font-family: 'JetBrains Mono', monospace; }
     .hidden { display: none !important; }
+
+    /* Live canvas starfield layer */
+    #space-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Subtle holographic blueprint grid overlay */
+    .holo-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(circle at 50% 45%, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.18) 70%, transparent 100%);
+      -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.18) 70%, transparent 100%);
+    }
+
+    /* Main app foreground */
+    .app-layer { position: relative; z-index: 1; }
+
+    /* Enhanced frosted glass cards */
+    .glass {
+      background: linear-gradient(155deg, rgba(15, 23, 42, 0.78), rgba(8, 13, 28, 0.84));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .glass-card-hover {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .glass-card-hover::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 20% 0%, rgba(34, 211, 238, 0.14), transparent 55%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+    .glass-card-hover:hover::before { opacity: 1; }
+    .glass-card-hover:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 24px 55px rgba(14, 165, 233, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    /* Space animations */
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinReverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.45; transform: scale(1); }
+      50% { opacity: 0.9; transform: scale(1.06); }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: scale(0.5); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .anim-spin-slow { animation: spinSlow 46s linear infinite; transform-origin: center; }
+    .anim-spin-rev { animation: spinReverse 32s linear infinite; transform-origin: center; }
+    .anim-float { animation: floatSoft 6s ease-in-out infinite; }
+    .anim-pulse-glow { animation: pulseGlow 4s ease-in-out infinite; transform-origin: center; }
+    .anim-fade-up { animation: fadeSlideUp 0.35s ease both; }
+
+    .typing-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #22d3ee;
+      animation: bounceDot 1.3s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+
+    .ring-transition { transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Custom gradient text */
+    .text-grad-cyan {
+      background: linear-gradient(120deg, #67e8f9 0%, #38bdf8 45%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Scrollbars */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.65); }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #475569; }
   </style>
 </head>
 <body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
 
+  <!-- AMBIENT SPACE GRAPHICS -->
+  <canvas id="space-canvas"></canvas>
+  <div class="holo-grid"></div>
+
   <!-- TOAST -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-semibold text-sm shadow-2xl shadow-cyan-500/20 transition-all"></div>
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 font-semibold text-sm shadow-2xl shadow-cyan-500/30">
+    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+    <span id="toast-text"></span>
+  </div>
 
   <!-- =========================================================
-       VIEW 1: LOGIN GATE
+       VIEW 1: LOGIN GATE (SPLIT GRAPHIC MISSION CONTROL)
   ========================================================== -->
-  <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-md glass rounded-3xl p-8 shadow-2xl">
-      <div class="text-center mb-7">
-        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-500 text-slate-950 font-extrabold text-xl shadow-lg shadow-cyan-500/25 mb-4">
-          ND
+  <div id="login-view" class="app-layer min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-5xl grid lg:grid-cols-12 rounded-3xl overflow-hidden glass shadow-2xl anim-fade-up">
+
+      <!-- Left Visual Hero Panel -->
+      <div class="lg:col-span-7 relative p-8 sm:p-10 flex flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-950/90 via-indigo-950/45 to-cyan-950/45 border-b lg:border-b-0 lg:border-r border-slate-800/80">
+        <!-- Corner HUD Brackets -->
+        <div class="absolute top-4 left-4 w-5 h-5 border-t-2 border-l-2 border-cyan-400/50 rounded-tl-sm"></div>
+        <div class="absolute top-4 right-4 w-5 h-5 border-t-2 border-r-2 border-cyan-400/50 rounded-tr-sm"></div>
+        <div class="absolute bottom-4 left-4 w-5 h-5 border-b-2 border-l-2 border-indigo-400/50 rounded-bl-sm"></div>
+        <div class="absolute bottom-4 right-4 w-5 h-5 border-b-2 border-r-2 border-indigo-400/50 rounded-br-sm"></div>
+
+        <!-- Top Mission Tag -->
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-[11px] font-semibold tracking-wider text-cyan-300 uppercase">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            NSS Space Settlement • 2026–2027
+          </div>
+          <span class="text-[11px] mono text-slate-400">NARAYANA • PEDDAPURAM</span>
         </div>
-        <h1 class="text-2xl font-extrabold tracking-tight text-white">Nava Dharani Hub</h1>
-        <p class="text-xs text-cyan-300 font-medium mt-1">NSS Space Settlement Project • 2026–2027</p>
-        <p class="text-sm text-slate-400 mt-3">Sign in with your team account to open Gemini, check your assigned headings, and save your work.</p>
+
+        <!-- Centerpiece Animated Orbital Space Settlement SVG -->
+        <div class="relative z-10 my-6 flex items-center justify-center">
+          <svg viewBox="0 0 420 270" class="w-full max-w-md anim-float drop-shadow-[0_0_32px_rgba(34,211,238,0.22)]" role="img" aria-label="Nava Dharani Orbital Space Settlement Illustration">
+            <defs>
+              <radialGradient id="planetGlow" cx="50%" cy="100%" r="80%">
+                <stop offset="0%" stop-color="#0284c7" stop-opacity="0.95"/>
+                <stop offset="45%" stop-color="#0c4a6e" stop-opacity="0.85"/>
+                <stop offset="85%" stop-color="#082f49" stop-opacity="0.4"/>
+                <stop offset="100%" stop-color="#030612" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="sunAura" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.35"/>
+                <stop offset="55%" stop-color="#6366f1" stop-opacity="0.16"/>
+                <stop offset="100%" stop-color="#030612" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#e0f2fe"/>
+                <stop offset="40%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#818cf8"/>
+              </linearGradient>
+              <linearGradient id="solarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#0ea5e9"/>
+                <stop offset="50%" stop-color="#1d4ed8"/>
+                <stop offset="100%" stop-color="#38bdf8"/>
+              </linearGradient>
+              <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="4" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+
+            <circle cx="210" cy="128" r="118" fill="url(#sunAura)" class="anim-pulse-glow"/>
+            <ellipse cx="210" cy="128" rx="176" ry="52" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="5 6" transform="rotate(-11 210 128)"/>
+            <ellipse cx="210" cy="128" rx="146" ry="102" fill="none" stroke="#818cf8" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="2 8" transform="rotate(14 210 128)"/>
+
+            <ellipse cx="210" cy="335" rx="285" ry="125" fill="url(#planetGlow)"/>
+            <path d="M 10 250 Q 210 185 410 250" fill="none" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="2" filter="url(#glowSoft)"/>
+            <path d="M 30 258 Q 210 198 390 258" fill="none" stroke="#a5b4fc" stroke-opacity="0.25" stroke-width="1"/>
+
+            <g transform="translate(210,122) rotate(-14)">
+              <g transform="translate(-148,-10)">
+                <rect x="0" y="2" width="54" height="16" rx="2" fill="url(#solarGrad)" stroke="#7dd3fc" stroke-opacity="0.7" stroke-width="0.9"/>
+                <line x1="13" y1="2" x2="13" y2="18" stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="0.7"/>
+                <line x1="27" y1="2" x2="27" y2="18" stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="0.7"/>
+                <line x1="41" y1="2" x2="41" y2="18" stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="0.7"/>
+                <line x1="0" y1="10" x2="54" y2="10" stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="0.7"/>
+                <line x1="54" y1="10" x2="68" y2="10" stroke="#cbd5e1" stroke-width="2"/>
+              </g>
+              <g transform="translate(80,-10)">
+                <line x1="0" y1="10" x2="14" y2="10" stroke="#cbd5e1" stroke-width="2"/>
+                <rect x="14" y="2" width="54" height="16" rx="2" fill="url(#solarGrad)" stroke="#7dd3fc" stroke-opacity="0.7" stroke-width="0.9"/>
+                <line x1="27" y1="2" x2="27" y2="18" stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="0.7"/>
+                <line x1="41" y1="2" x2="41" y2="18" stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="0.7"/>
+                <line x1="55" y1="2" x2="55" y2="18" stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="0.7"/>
+                <line x1="14" y1="10" x2="68" y2="10" stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="0.7"/>
+              </g>
+
+              <ellipse cx="0" cy="0" rx="82" ry="30" fill="none" stroke="#0f172a" stroke-width="14"/>
+              <ellipse cx="0" cy="0" rx="82" ry="30" fill="none" stroke="url(#ringGrad)" stroke-width="8"/>
+              <ellipse cx="0" cy="0" rx="82" ry="30" fill="none" stroke="#e0f2fe" stroke-opacity="0.85" stroke-width="1.5" stroke-dasharray="6 10">
+                <animate attributeName="stroke-dashoffset" from="0" to="64" dur="6s" repeatCount="indefinite"/>
+              </ellipse>
+
+              <line x1="0" y1="-28" x2="0" y2="28" stroke="#cbd5e1" stroke-width="2.5" stroke-opacity="0.9"/>
+              <line x1="-80" y1="0" x2="80" y2="0" stroke="#cbd5e1" stroke-width="2.5" stroke-opacity="0.9"/>
+              <line x1="-58" y1="-20" x2="58" y2="20" stroke="#94a3b8" stroke-width="1.8" stroke-opacity="0.8"/>
+              <line x1="58" y1="-20" x2="-58" y2="20" stroke="#94a3b8" stroke-width="1.8" stroke-opacity="0.8"/>
+
+              <rect x="-10" y="-44" width="20" height="88" rx="6" fill="#0f172a" stroke="#7dd3fc" stroke-width="1.5"/>
+              <rect x="-6" y="-54" width="12" height="12" rx="3" fill="#38bdf8" filter="url(#glowSoft)"/>
+              <circle cx="0" cy="0" r="14" fill="#1e293b" stroke="url(#ringGrad)" stroke-width="2"/>
+              <circle cx="0" cy="0" r="6" fill="#22d3ee" filter="url(#glowSoft)">
+                <animate attributeName="opacity" values="0.65;1;0.65" dur="2.2s" repeatCount="indefinite"/>
+              </circle>
+              <circle cx="0" cy="-60" r="2.5" fill="#f472b6">
+                <animate attributeName="opacity" values="0.2;1;0.2" dur="1.4s" repeatCount="indefinite"/>
+              </circle>
+              <line x1="0" y1="-54" x2="0" y2="-60" stroke="#f8fafc" stroke-width="1"/>
+            </g>
+
+            <g>
+              <circle r="3.5" fill="#67e8f9" filter="url(#glowSoft)">
+                <animateMotion dur="9s" repeatCount="indefinite" path="M 38,160 A 176,52 -11 1,1 382,96 A 176,52 -11 1,1 38,160"/>
+              </circle>
+            </g>
+            <g>
+              <circle r="2.5" fill="#a5b4fc" filter="url(#glowSoft)">
+                <animateMotion dur="14s" repeatCount="indefinite" path="M 210,24 A 146,102 14 1,0 210,232 A 146,102 14 1,0 210,24"/>
+              </circle>
+            </g>
+
+            <g font-family="JetBrains Mono, monospace" font-size="9" fill="#7dd3fc" opacity="0.85">
+              <text x="16" y="42">HAB-RING // TORUS</text>
+              <text x="292" y="42">SOLAR // ONLINE</text>
+              <text x="16" y="218" fill="#a5b4fc">ZERO-G DOCKING CORE</text>
+            </g>
+            <polyline points="116,42 138,66" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1" fill="none"/>
+            <polyline points="300,48 286,78" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1" fill="none"/>
+          </svg>
+        </div>
+
+        <!-- Bottom Telemetry Strip -->
+        <div class="relative z-10 space-y-4">
+          <div>
+            <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+              <span class="text-grad-cyan">Nava Dharani</span> Portal
+            </h1>
+            <p class="text-sm text-slate-300/90 mt-1.5 max-w-md">
+              Team workspace for Gemini research, Google AI Mode lookups, assigned chapter headings, multi-tab notes, and live project docs.
+            </p>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="rounded-xl bg-slate-900/65 border border-slate-700/60 px-3 py-2">
+              <div class="text-[10px] uppercase text-slate-400 tracking-wider">Mission</div>
+              <div class="text-xs font-bold text-cyan-300 mono mt-0.5">2026–2027</div>
+            </div>
+            <div class="rounded-xl bg-slate-900/65 border border-slate-700/60 px-3 py-2">
+              <div class="text-[10px] uppercase text-slate-400 tracking-wider">Archive</div>
+              <div class="text-xs font-bold text-indigo-300 mono mt-0.5">2025 Doc</div>
+            </div>
+            <div class="rounded-xl bg-slate-900/65 border border-slate-700/60 px-3 py-2">
+              <div class="text-[10px] uppercase text-slate-400 tracking-wider">Storage</div>
+              <div class="text-xs font-bold text-emerald-300 mono mt-0.5">Auto-Save</div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Username</label>
-          <input id="login-username" type="text" required autocomplete="username" placeholder="Enter your username"
-            class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm" />
+      <!-- Right Login Form Panel -->
+      <div class="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-center bg-slate-950/55">
+        <div class="mb-7">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 via-sky-500 to-indigo-500 text-slate-950 font-extrabold text-lg shadow-lg shadow-cyan-500/25 mb-4">
+            ND
+          </div>
+          <h2 class="text-2xl font-bold text-white">Team Sign In</h2>
+          <p class="text-xs text-slate-400 mt-1">Enter your assigned username and password to access DocPortal.</p>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Password</label>
-          <input id="login-password" type="password" required autocomplete="current-password" placeholder="Enter your password"
-            class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm" />
-        </div>
-        <p id="login-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2"></p>
-        <button type="submit"
-          class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-cyan-500/20">
-          Sign In to Portal
-        </button>
-      </form>
 
-      <div class="mt-6 pt-5 border-t border-slate-800 flex items-center justify-between text-xs text-slate-500">
-        <span>DocPortal • Auto-Saved</span>
-        <span class="flex items-center gap-1.5 text-emerald-400">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Ready
-        </span>
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Username</label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <input id="login-username" type="text" required autocomplete="username" placeholder="Enter your username"
+                class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 text-sm transition" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Password</label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <input id="login-password" type="password" required autocomplete="current-password" placeholder="Enter your password"
+                class="w-full pl-10 pr-11 py-3 rounded-xl bg-slate-900/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 text-sm transition" />
+              <button type="button" onclick="toggleLoginPassword()" id="login-pw-eye" title="Show/Hide password"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-cyan-300 transition p-1">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <p id="login-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2.5"></p>
+
+          <button type="submit"
+            class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-500 hover:brightness-110 text-slate-950 font-bold text-sm transition shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2">
+            <span>Launch Into Portal</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </form>
+
+        <div class="mt-7 pt-5 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-500">
+          <span>DocPortal • GitHub Pages</span>
+          <span class="flex items-center gap-1.5 text-emerald-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Systems Nominal
+          </span>
+        </div>
       </div>
     </div>
   </div>
@@ -81,10 +356,10 @@
   <!-- =========================================================
        VIEW 2: WELCOME HUB ("Hi, [Name]!")
   ========================================================== -->
-  <div id="welcome-view" class="hidden min-h-screen flex flex-col">
-    <header class="glass border-b border-slate-800/80 px-5 py-3.5 flex items-center justify-between sticky top-0 z-30">
+  <div id="welcome-view" class="app-layer hidden min-h-screen flex flex-col">
+    <header class="glass border-b border-slate-800/80 px-4 sm:px-6 py-3.5 flex items-center justify-between sticky top-0 z-30">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-500 text-slate-950 font-extrabold text-sm flex items-center justify-center">ND</div>
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-500 text-slate-950 font-extrabold text-sm flex items-center justify-center shadow-lg shadow-cyan-500/20">ND</div>
         <div>
           <div class="text-sm font-bold text-white leading-tight">Nava Dharani Hub</div>
           <div class="text-[11px] text-cyan-300">2026–2027 Space Settlement Portal</div>
@@ -92,70 +367,117 @@
       </div>
       <div class="flex items-center gap-2.5">
         <span id="welcome-role-badge" class="hidden sm:inline-flex text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 uppercase"></span>
-        <button id="welcome-admin-btn" onclick="openAdminView()" class="hidden text-xs font-semibold px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition">
+        <button id="welcome-admin-btn" onclick="openAdminView()" class="hidden inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-md shadow-indigo-500/20">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           Admin Control
         </button>
-        <button onclick="logout()" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+        <button onclick="logout()" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
           Logout
         </button>
       </div>
     </header>
 
-    <main class="flex-1 flex items-center justify-center p-5">
-      <div class="w-full max-w-4xl space-y-6">
-        <div class="text-center space-y-2">
-          <p class="text-xs font-semibold uppercase tracking-widest text-cyan-300">Welcome back</p>
-          <h1 id="welcome-greeting" class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">Hi!</h1>
-          <p id="welcome-chapter-subtitle" class="text-sm text-slate-400">What would you like to work on right now?</p>
+    <main class="flex-1 flex items-center justify-center p-5 sm:p-8">
+      <div class="w-full max-w-5xl space-y-6 anim-fade-up">
+
+        <!-- Hero Greeting Banner with Orbital Progress Ring -->
+        <div class="glass rounded-3xl p-6 sm:p-8 relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none"></div>
+          <div class="space-y-2 text-center sm:text-left relative z-10">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Mission Briefing Active
+            </div>
+            <h1 id="welcome-greeting" class="text-3xl sm:text-5xl font-bold text-white tracking-tight">Hi!</h1>
+            <p id="welcome-chapter-subtitle" class="text-sm text-slate-300">What would you like to work on?</p>
+          </div>
+
+          <div class="relative z-10 flex items-center gap-4 px-5 py-4 rounded-2xl bg-slate-950/60 border border-slate-800/90">
+            <div class="relative w-16 h-16">
+              <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="#1e293b" stroke-width="5"/>
+                <circle id="welcome-ring-progress" class="ring-transition" cx="32" cy="32" r="26" fill="none" stroke="url(#ringGradWelcome)" stroke-width="5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36"/>
+                <defs>
+                  <linearGradient id="ringGradWelcome" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#22d3ee"/>
+                    <stop offset="100%" stop-color="#818cf8"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <span id="welcome-ring-pct" class="absolute inset-0 flex items-center justify-center text-xs font-bold text-white mono">0%</span>
+            </div>
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Headings Progress</div>
+              <div id="welcome-headings-badge" class="text-sm font-bold text-amber-300 mt-0.5">0 remaining</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Auto-tracked live</div>
+            </div>
+          </div>
         </div>
 
-        <div class="grid sm:grid-cols-2 gap-5 pt-2">
-          <!-- Primary Card 1: Open Gemini -->
-          <button onclick="openWorkspace('gemini')" class="group text-left glass hover:border-cyan-400/50 rounded-3xl p-7 transition shadow-xl hover:-translate-y-0.5">
-            <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-2xl mb-4">✨</div>
+        <!-- Primary Action Cards -->
+        <div class="grid sm:grid-cols-2 gap-5">
+          <button onclick="openWorkspace('gemini')" class="glass glass-card-hover group text-left rounded-3xl p-7 hover:border-cyan-400/50">
+            <div class="flex items-start justify-between mb-5">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-sky-500/10 border border-cyan-400/35 flex items-center justify-center text-cyan-300 shadow-lg shadow-cyan-500/10">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z" fill="rgba(34,211,238,0.2)"/>
+                </svg>
+              </div>
+              <span class="text-[10px] mono font-semibold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">AI + AI MODE</span>
+            </div>
             <h2 class="text-xl font-bold text-white group-hover:text-cyan-300 transition">Open Gemini?</h2>
-            <p class="text-sm text-slate-400 mt-1.5">Use the Built-in Gemini Chat (auto-saved) or launch full Gemini in a new tab.</p>
+            <p class="text-sm text-slate-400 mt-1.5">Use Built-in Gemini Chat (auto-saved), launch <strong class="text-slate-200">Google AI Mode</strong>, or open full Gemini in a new tab.</p>
             <div class="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
-              Launch Gemini Workspace →
+              <span>Launch AI Workspace</span>
+              <svg class="w-4 h-4 transition group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </div>
           </button>
 
-          <!-- Primary Card 2: Headings to Complete -->
-          <button onclick="openWorkspace('headings')" class="group text-left glass hover:border-indigo-400/50 rounded-3xl p-7 transition shadow-xl hover:-translate-y-0.5">
-            <div class="flex items-start justify-between">
-              <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-2xl mb-4">📋</div>
-              <span id="welcome-headings-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">0 left</span>
+          <button onclick="openWorkspace('headings')" class="glass glass-card-hover group text-left rounded-3xl p-7 hover:border-indigo-400/50">
+            <div class="flex items-start justify-between mb-5">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-violet-500/10 border border-indigo-400/35 flex items-center justify-center text-indigo-300 shadow-lg shadow-indigo-500/10">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="4" y="3" width="16" height="18" rx="2.5"/>
+                  <path d="M8 9l1.5 1.5L12.5 7.5"/><line x1="14" y1="9" x2="17" y2="9"/>
+                  <line x1="8" y1="14" x2="16" y2="14"/><line x1="8" y1="17.5" x2="13" y2="17.5"/>
+                </svg>
+              </div>
+              <span class="text-[10px] mono font-semibold px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">CHECKLIST</span>
             </div>
             <h2 class="text-xl font-bold text-white group-hover:text-indigo-300 transition">See what heading you need to complete?</h2>
-            <p class="text-sm text-slate-400 mt-1.5">Check your assigned sections, track progress, and mark headings done.</p>
+            <p class="text-sm text-slate-400 mt-1.5">View your assigned Nava Dharani sections, check progress rings, and mark completed headings.</p>
             <div class="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-300">
-              Open Headings Checklist →
+              <span>Open Headings Checklist</span>
+              <svg class="w-4 h-4 transition group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </div>
           </button>
         </div>
 
-        <!-- Secondary Quick Shortcuts -->
+        <!-- Secondary Shortcuts -->
         <div class="grid sm:grid-cols-2 gap-4">
-          <button onclick="openWorkspace('notepad')" class="glass hover:border-slate-600 rounded-2xl px-5 py-4 flex items-center justify-between transition text-left">
-            <div class="flex items-center gap-3">
-              <span class="text-xl">📝</span>
+          <button onclick="openWorkspace('notepad')" class="glass glass-card-hover rounded-2xl px-5 py-4 flex items-center justify-between hover:border-emerald-400/40 text-left">
+            <div class="flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+              </div>
               <div>
                 <div class="text-sm font-bold text-white">Multi-Tab Notepad (Win 11 Style)</div>
-                <div class="text-xs text-slate-400">Draft multiple chapter notes with auto-save</div>
+                <div class="text-xs text-slate-400">Unlimited tabs, rename, export .txt, auto-save</div>
               </div>
             </div>
-            <span class="text-slate-400 text-sm">→</span>
+            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
           </button>
 
-          <button onclick="openWorkspace('docs')" class="glass hover:border-slate-600 rounded-2xl px-5 py-4 flex items-center justify-between transition text-left">
-            <div class="flex items-center gap-3">
-              <span class="text-xl">📄</span>
+          <button onclick="openWorkspace('docs')" class="glass glass-card-hover rounded-2xl px-5 py-4 flex items-center justify-between hover:border-sky-400/40 text-left">
+            <div class="flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </div>
               <div>
                 <div class="text-sm font-bold text-white">2026–2027 & 2025 Project Docs</div>
-                <div class="text-xs text-slate-400">Open or copy the live Google Docs links</div>
+                <div class="text-xs text-slate-400">Live Google Docs blueprints & chapter map</div>
               </div>
             </div>
-            <span class="text-slate-400 text-sm">→</span>
+            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
           </button>
         </div>
       </div>
@@ -165,11 +487,12 @@
   <!-- =========================================================
        VIEW 3: MAIN WORKSPACE
   ========================================================== -->
-  <div id="workspace-view" class="hidden min-h-screen flex flex-col">
+  <div id="workspace-view" class="app-layer hidden min-h-screen flex flex-col">
     <header class="glass border-b border-slate-800/80 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-30">
       <div class="flex items-center gap-3 min-w-0">
-        <button onclick="openWelcomeView()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 whitespace-nowrap">
-          ← Back to Welcome
+        <button onclick="openWelcomeView()" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 whitespace-nowrap transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+          Welcome
         </button>
         <div class="flex items-center gap-2 min-w-0">
           <span id="ws-user-name" class="text-sm font-bold text-white truncate"></span>
@@ -178,7 +501,7 @@
       </div>
       <div class="flex items-center gap-2">
         <span class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Auto-Saved
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Auto-Saved
         </span>
         <button id="ws-admin-btn" onclick="openAdminView()" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition whitespace-nowrap">
           Admin Control
@@ -189,29 +512,43 @@
       </div>
     </header>
 
-    <!-- Workspace Tab Bar -->
-    <nav class="border-b border-slate-800/80 bg-slate-950/60 px-4 sm:px-6 flex gap-2 overflow-x-auto">
-      <button data-ws-tab="gemini" onclick="switchWsTab('gemini')" class="ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">✨ Gemini</button>
-      <button data-ws-tab="headings" onclick="switchWsTab('headings')" class="ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">📋 Headings to Complete</button>
-      <button data-ws-tab="notepad" onclick="switchWsTab('notepad')" class="ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">📝 Multi-Tab Notepad</button>
-      <button data-ws-tab="docs" onclick="switchWsTab('docs')" class="ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">📄 Project Docs</button>
+    <nav class="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md px-4 sm:px-6 flex gap-2 overflow-x-auto">
+      <button data-ws-tab="gemini" onclick="switchWsTab('gemini')" class="ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-2">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/></svg>
+        Gemini & AI Mode
+      </button>
+      <button data-ws-tab="headings" onclick="switchWsTab('headings')" class="ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-2">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Headings to Complete
+      </button>
+      <button data-ws-tab="notepad" onclick="switchWsTab('notepad')" class="ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-2">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Multi-Tab Notepad
+      </button>
+      <button data-ws-tab="docs" onclick="switchWsTab('docs')" class="ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-2">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Project Docs
+      </button>
     </nav>
 
     <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6">
 
-      <!-- TAB: GEMINI -->
-      <section id="ws-tab-gemini" class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800">
-            <button id="gemini-sub-chat-btn" onclick="switchGeminiSubTab('chat')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white">Built-in Gemini Chat</button>
-            <button id="gemini-sub-web-btn" onclick="switchGeminiSubTab('web')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">Open Full Gemini</button>
+      <!-- TAB: GEMINI & GOOGLE AI MODE -->
+      <section id="ws-tab-gemini" class="space-y-4 anim-fade-up">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="inline-flex p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+            <button id="gemini-sub-chat-btn" onclick="switchGeminiSubTab('chat')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-gradient-to-r from-cyan-500 to-indigo-500 text-slate-950">Built-in Gemini Chat</button>
+            <button id="gemini-sub-web-btn" onclick="switchGeminiSubTab('web')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">Google AI Mode & Full Gemini</button>
           </div>
-          <div class="flex items-center gap-2">
-            <button onclick="setGeminiApiKey()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">
-              🔑 Set API Key
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="active-model-badge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] mono px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-cyan-300">gemini-3.5-flash-lite</span>
+            <button onclick="openApiKeyModal()" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+              Set API Key
             </button>
-            <button onclick="clearMyChat()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 hover:text-rose-300 text-slate-400 border border-slate-700 transition">
-              🗑 Clear Chat
+            <button onclick="clearMyChat()" class="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 hover:text-rose-300 text-slate-400 border border-slate-700 transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              Clear
             </button>
           </div>
         </div>
@@ -219,76 +556,139 @@
         <!-- Sub-Tab: Built-in Chat -->
         <div id="gemini-chat-panel" class="glass rounded-2xl flex flex-col h-[66vh] overflow-hidden">
           <div id="chat-messages" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
-          <form onsubmit="sendChatMessage(event)" class="p-3 border-t border-slate-800 bg-slate-950/60 flex gap-2">
-            <input id="chat-input" type="text" placeholder="Ask Gemini about your space settlement chapter..."
+
+          <div class="px-3 pt-2.5 pb-1 border-t border-slate-800/80 bg-slate-950/40 flex gap-2 overflow-x-auto">
+            <button type="button" onclick="fillPrompt('Explain how artificial gravity works in a rotating space settlement torus.')" class="text-[11px] px-3 py-1 rounded-full bg-slate-900 hover:bg-cyan-500/15 hover:border-cyan-400/40 border border-slate-800 text-slate-300 whitespace-nowrap transition">Artificial Gravity</button>
+            <button type="button" onclick="fillPrompt('Draft key points for Chapter 5: Human Life Support (oxygen, food, water, waste) for Nava Dharani.')" class="text-[11px] px-3 py-1 rounded-full bg-slate-900 hover:bg-cyan-500/15 hover:border-cyan-400/40 border border-slate-800 text-slate-300 whitespace-nowrap transition">Ch 5 Life Support</button>
+            <button type="button" onclick="fillPrompt('Outline section 6.1 Industries (research, mining, agriculture, water purification, health care, transport) for Nava Dharani.')" class="text-[11px] px-3 py-1 rounded-full bg-slate-900 hover:bg-cyan-500/15 hover:border-cyan-400/40 border border-slate-800 text-slate-300 whitespace-nowrap transition">6.1 Industries</button>
+            <button type="button" onclick="fillPrompt('How should a space settlement shield residents from cosmic radiation and solar flares?')" class="text-[11px] px-3 py-1 rounded-full bg-slate-900 hover:bg-cyan-500/15 hover:border-cyan-400/40 border border-slate-800 text-slate-300 whitespace-nowrap transition">Radiation Shielding</button>
+          </div>
+
+          <form onsubmit="sendChatMessage(event)" class="p-3 bg-slate-950/70 flex gap-2">
+            <input id="chat-input" type="text" placeholder="Ask Gemini about your Nava Dharani chapter..."
               class="flex-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-sm" />
             <button id="chat-send-btn" type="submit"
-              class="px-5 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition whitespace-nowrap">
-              Send
+              class="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm transition whitespace-nowrap inline-flex items-center gap-1.5">
+              <span>Send</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             </button>
           </form>
         </div>
 
-        <!-- Sub-Tab: Launch Card (Replaces Blocked Iframe) -->
-        <div id="gemini-web-panel" class="hidden flex flex-col items-center justify-center p-10 rounded-2xl bg-slate-900/70 border border-slate-800 text-center space-y-4">
-          <div class="w-12 h-12 rounded-full bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-2xl">✨</div>
-          <h3 class="text-lg font-semibold text-white">Open Full Gemini in a New Tab</h3>
-          <p class="text-sm text-slate-400 max-w-md">
-            Google blocks <code class="text-cyan-300">gemini.google.com</code> from loading inside an embedded frame for security reasons. Use the button below to launch it directly, or use the <strong>Built-in Gemini Chat</strong> tab with your free API key.
-          </p>
-          <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer"
-             class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition">
-            Open Gemini in New Tab ↗
-          </a>
+        <!-- Sub-Tab: Google AI Mode & Full Gemini Launcher -->
+        <div id="gemini-web-panel" class="hidden glass rounded-2xl p-6 sm:p-10 relative overflow-hidden">
+          <div class="absolute -left-16 -bottom-16 w-64 h-64 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none"></div>
+          <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none"></div>
+
+          <div class="relative z-10 max-w-2xl mx-auto text-center space-y-5">
+            <div class="mx-auto w-20 h-20 relative flex items-center justify-center">
+              <svg class="w-20 h-20 anim-spin-slow absolute inset-0" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="36" fill="none" stroke="#22d3ee" stroke-opacity="0.3" stroke-width="1.5" stroke-dasharray="6 8"/>
+              </svg>
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shadow-lg shadow-cyan-500/20">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-2xl font-bold text-white">Launch <span class="text-grad-cyan">Google AI Mode</span></h3>
+              <p class="text-sm text-slate-400 max-w-lg mx-auto mt-1.5">
+                Type your question below to open it straight in <strong>Google AI Mode</strong> (<code class="text-cyan-300 mono text-xs">udm=50</code>) in a new tab—free, no API key needed. Queries you launch here are logged for your team leaders.
+              </p>
+            </div>
+
+            <form onsubmit="openGoogleAIMode(event)" class="w-full flex flex-col sm:flex-row gap-2.5">
+              <input id="ai-mode-input" type="text" required placeholder="e.g. Nava Dharani closed-loop water recycling systems..."
+                class="flex-1 px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 text-sm" />
+              <button type="submit"
+                class="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm transition whitespace-nowrap shadow-lg shadow-cyan-500/20">
+                Ask AI Mode ↗
+              </button>
+            </form>
+
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button type="button" onclick="launchQuickAIMode('NSS Space Settlement torus gravity calculation')" class="text-xs px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/40 text-slate-300 transition">Gravity Formula</button>
+              <button type="button" onclick="launchQuickAIMode('Space settlement radiation shielding lunar regolith vs water')" class="text-xs px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/40 text-slate-300 transition">Radiation Shielding</button>
+              <button type="button" onclick="launchQuickAIMode('Hydroponics and aeroponics oxygen generation in space habitat')" class="text-xs px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/40 text-slate-300 transition">Life Support Farms</button>
+              <button type="button" onclick="launchQuickAIMode('Space settlement trade asteroid mining export economy')" class="text-xs px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/40 text-slate-300 transition">Trade & Mining</button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <a href="https://www.google.com/search?udm=50" target="_blank" rel="noopener noreferrer"
+                 class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-semibold transition">
+                Open Blank Google AI Mode ↗
+              </a>
+              <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer"
+                 class="px-4 py-2.5 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 text-indigo-200 border border-indigo-500/40 text-xs font-semibold transition">
+                Open Full Gemini in New Tab ↗
+              </a>
+            </div>
+
+            <div id="ai-mode-recent" class="text-left pt-4 border-t border-slate-800/80"></div>
+          </div>
         </div>
       </section>
 
       <!-- TAB: HEADINGS TO COMPLETE -->
-      <section id="ws-tab-headings" class="hidden space-y-5">
-        <div class="glass rounded-2xl p-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 class="text-xl font-bold text-white">Your Assigned Headings</h2>
-              <p id="headings-chapter-label" class="text-xs text-cyan-300 mt-0.5"></p>
+      <section id="ws-tab-headings" class="hidden space-y-5 anim-fade-up">
+        <div class="glass rounded-2xl p-6 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5 mb-6">
+            <div class="flex items-center gap-4">
+              <div class="relative w-20 h-20 shrink-0">
+                <svg class="w-20 h-20 -rotate-90" viewBox="0 0 92 92">
+                  <circle cx="46" cy="46" r="38" fill="none" stroke="#1e293b" stroke-width="7"/>
+                  <circle id="headings-ring-circle" class="ring-transition" cx="46" cy="46" r="38" fill="none" stroke="url(#ringGradHeadings)" stroke-width="7" stroke-linecap="round" stroke-dasharray="238.76" stroke-dashoffset="238.76"/>
+                  <defs>
+                    <linearGradient id="ringGradHeadings" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#22d3ee"/>
+                      <stop offset="100%" stop-color="#34d399"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <span id="headings-ring-pct" class="absolute inset-0 flex items-center justify-center text-sm font-bold text-white mono">0%</span>
+              </div>
+              <div>
+                <h2 class="text-2xl font-bold text-white">Your Assigned Headings</h2>
+                <p id="headings-chapter-label" class="text-xs text-cyan-300 mt-0.5 font-medium"></p>
+                <div id="headings-progress-text" class="text-sm font-semibold text-slate-300 mt-1">0 / 0 completed</div>
+              </div>
             </div>
-            <div class="text-right">
-              <div id="headings-progress-text" class="text-sm font-bold text-white">0 / 0 completed</div>
-              <div class="text-[11px] text-slate-400">Assigned by Team Leaders</div>
+            <div class="flex gap-2">
+              <button onclick="setHeadingsFilter('all')" id="hfilter-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 transition">All</button>
+              <button onclick="setHeadingsFilter('todo')" id="hfilter-todo" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Remaining</button>
+              <button onclick="setHeadingsFilter('done')" id="hfilter-done" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Done</button>
             </div>
           </div>
-          <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden mb-5">
-            <div id="headings-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all duration-300" style="width: 0%"></div>
+
+          <div class="w-full h-2.5 rounded-full bg-slate-900 border border-slate-800 overflow-hidden mb-5">
+            <div id="headings-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
           </div>
           <div id="headings-list" class="space-y-2.5"></div>
         </div>
       </section>
 
       <!-- TAB: WINDOWS 11 MULTI-TAB NOTEPAD -->
-      <section id="ws-tab-notepad" class="hidden">
-        <div class="glass rounded-2xl overflow-hidden flex flex-col h-[70vh]">
-          <!-- Tab Strip -->
-          <div class="flex items-center gap-1 bg-slate-950/90 px-2 pt-2 border-b border-slate-800 overflow-x-auto">
+      <section id="ws-tab-notepad" class="hidden anim-fade-up">
+        <div class="glass rounded-2xl overflow-hidden flex flex-col h-[70vh] shadow-2xl">
+          <div class="flex items-center gap-1 bg-slate-950/95 px-2.5 pt-2.5 border-b border-slate-800 overflow-x-auto">
             <div id="np-tab-strip" class="flex items-center gap-1"></div>
-            <button onclick="npAddTab()" title="New Tab" class="px-2.5 py-1.5 rounded-t-lg text-slate-300 hover:bg-slate-800 text-sm font-bold transition">+</button>
+            <button onclick="npAddTab()" title="New Tab" class="px-2.5 py-1.5 rounded-t-lg text-slate-300 hover:bg-slate-800 hover:text-cyan-300 text-sm font-bold transition">+</button>
           </div>
-          <!-- Toolbar -->
-          <div class="flex flex-wrap items-center gap-2 px-3 py-2 bg-slate-900/90 border-b border-slate-800 text-xs">
-            <button onclick="npAddTab()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200">+ New Tab</button>
-            <button onclick="npRenameActive()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200">Rename</button>
-            <button onclick="npDownloadActive()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-cyan-300">Download .txt</button>
-            <button onclick="npCopyActive()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200">Copy All</button>
+          <div class="flex flex-wrap items-center gap-2 px-3 py-2 bg-slate-900/95 border-b border-slate-800 text-xs">
+            <button onclick="npAddTab()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">+ New Tab</button>
+            <button onclick="npRenameActive()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Rename</button>
+            <button onclick="npDownloadActive()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-cyan-300 transition">Download .txt</button>
+            <button onclick="npCopyActive()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Copy All</button>
             <div class="h-4 w-px bg-slate-700 mx-1"></div>
-            <button onclick="npToggleWrap()" id="np-wrap-btn" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200">Wrap: On</button>
-            <button onclick="npChangeFont(-1)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200">A-</button>
-            <button onclick="npChangeFont(1)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200">A+</button>
+            <button onclick="npToggleWrap()" id="np-wrap-btn" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Wrap: On</button>
+            <button onclick="npChangeFont(-1)" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">A-</button>
+            <button onclick="npChangeFont(1)" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">A+</button>
           </div>
-          <!-- Editor -->
           <textarea id="np-editor" oninput="npHandleInput()" onclick="npUpdateCursor()" onkeyup="npUpdateCursor()"
             placeholder="Start typing your chapter notes here... Everything auto-saves automatically."
-            class="flex-1 w-full p-5 bg-[#0b1120] text-slate-100 mono focus:outline-none resize-none leading-relaxed"
+            class="flex-1 w-full p-5 bg-[#070d1d] text-slate-100 mono focus:outline-none resize-none leading-relaxed"
             style="font-size: 14px;"></textarea>
-          <!-- Status Bar -->
-          <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-1.5 bg-slate-950/90 border-t border-slate-800 text-[11px] text-slate-400">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-1.5 bg-slate-950/95 border-t border-slate-800 text-[11px] text-slate-400">
             <div class="flex items-center gap-4">
               <span id="np-cursor-pos">Ln 1, Col 1</span>
               <span id="np-char-count">0 characters</span>
@@ -296,48 +696,92 @@
             </div>
             <div class="flex items-center gap-3">
               <span>UTF-8</span>
-              <span id="np-save-status" class="text-emerald-400">Auto-Saved</span>
+              <span class="inline-flex items-center gap-1.5">
+                <span id="np-save-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span id="np-save-status" class="text-emerald-400">Auto-Saved</span>
+              </span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- TAB: PROJECT DOCS -->
-      <section id="ws-tab-docs" class="hidden grid md:grid-cols-2 gap-5">
-        <div class="glass rounded-2xl p-6 flex flex-col justify-between space-y-4">
-          <div class="space-y-2">
-            <span class="inline-flex text-[11px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">TODAY'S YEAR • 2026–2027</span>
-            <h2 id="doc-current-title" class="text-xl font-bold text-white"></h2>
-            <p id="doc-current-desc" class="text-sm text-slate-400"></p>
+      <!-- TAB: PROJECT DOCS & CHAPTER MAP -->
+      <section id="ws-tab-docs" class="hidden space-y-6 anim-fade-up">
+        <div class="grid md:grid-cols-2 gap-5">
+          <div class="glass glass-card-hover rounded-3xl overflow-hidden flex flex-col justify-between border-cyan-500/25">
+            <div class="h-32 relative bg-gradient-to-br from-cyan-950 via-slate-900 to-indigo-950 border-b border-slate-800 flex items-center justify-between px-6 overflow-hidden">
+              <div class="space-y-1 z-10">
+                <span class="inline-flex text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/35 uppercase tracking-wider">Today's Year • 2026–2027</span>
+                <div class="text-xs mono text-slate-400">ACTIVE MISSION DOC</div>
+              </div>
+              <svg class="w-28 h-28 -mr-2 opacity-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="46" fill="none" stroke="#22d3ee" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="4 5" class="anim-spin-slow"/>
+                <circle cx="60" cy="60" r="30" fill="none" stroke="#818cf8" stroke-opacity="0.35" stroke-width="1.5" class="anim-spin-rev"/>
+                <ellipse cx="60" cy="60" rx="40" ry="14" fill="none" stroke="#38bdf8" stroke-width="3.5" transform="rotate(-18 60 60)"/>
+                <circle cx="60" cy="60" r="7" fill="#22d3ee"/>
+              </svg>
+            </div>
+            <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+              <div class="space-y-2">
+                <h2 id="doc-current-title" class="text-xl font-bold text-white"></h2>
+                <p id="doc-current-desc" class="text-sm text-slate-400"></p>
+              </div>
+              <div class="flex flex-wrap gap-2.5 pt-2">
+                <a id="doc-current-open" href="#" target="_blank" rel="noopener noreferrer"
+                  class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm transition shadow-lg shadow-cyan-500/20">
+                  Open 2026–2027 Doc ↗
+                </a>
+                <button onclick="copyLink(siteConfig.currentDocUrl, '2026–2027 Doc link copied!')"
+                  class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-sm transition">
+                  Copy Link
+                </button>
+              </div>
+            </div>
           </div>
-          <div class="flex flex-wrap gap-2.5 pt-2">
-            <a id="doc-current-open" href="#" target="_blank" rel="noopener noreferrer"
-              class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition">
-              Open 2026–2027 Doc ↗
-            </a>
-            <button onclick="copyLink(siteConfig.currentDocUrl, '2026–2027 Doc link copied!')"
-              class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-sm transition">
-              Copy Link
-            </button>
+
+          <div class="glass glass-card-hover rounded-3xl overflow-hidden flex flex-col justify-between border-indigo-500/25">
+            <div class="h-32 relative bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 border-b border-slate-800 flex items-center justify-between px-6 overflow-hidden">
+              <div class="space-y-1 z-10">
+                <span class="inline-flex text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/35 uppercase tracking-wider">Last Year • 2025</span>
+                <div class="text-xs mono text-slate-400">ARCHIVE REFERENCE</div>
+              </div>
+              <svg class="w-28 h-28 -mr-2 opacity-85" viewBox="0 0 120 120">
+                <rect x="34" y="24" width="52" height="72" rx="8" fill="#0f172a" stroke="#818cf8" stroke-width="2"/>
+                <line x1="44" y1="42" x2="76" y2="42" stroke="#a5b4fc" stroke-width="2"/>
+                <line x1="44" y1="54" x2="72" y2="54" stroke="#6366f1" stroke-width="2" stroke-opacity="0.7"/>
+                <line x1="44" y1="66" x2="68" y2="66" stroke="#6366f1" stroke-width="2" stroke-opacity="0.5"/>
+                <circle cx="80" cy="84" r="14" fill="#1e1b4b" stroke="#38bdf8" stroke-width="2"/>
+                <path d="M75 84l3.5 3.5L86 80" fill="none" stroke="#38bdf8" stroke-width="2"/>
+              </svg>
+            </div>
+            <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+              <div class="space-y-2">
+                <h2 id="doc-last-title" class="text-xl font-bold text-white"></h2>
+                <p id="doc-last-desc" class="text-sm text-slate-400"></p>
+              </div>
+              <div class="flex flex-wrap gap-2.5 pt-2">
+                <a id="doc-last-open" href="#" target="_blank" rel="noopener noreferrer"
+                  class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition shadow-lg shadow-indigo-500/20">
+                  Open 2025 Doc ↗
+                </a>
+                <button onclick="copyLink(siteConfig.lastYearDocUrl, '2025 Doc link copied!')"
+                  class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-sm transition">
+                  Copy 2025 Link
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="glass rounded-2xl p-6 flex flex-col justify-between space-y-4">
-          <div class="space-y-2">
-            <span class="inline-flex text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">LAST YEAR • 2025</span>
-            <h2 id="doc-last-title" class="text-xl font-bold text-white"></h2>
-            <p id="doc-last-desc" class="text-sm text-slate-400"></p>
+        <div class="glass rounded-3xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <div>
+              <h3 class="text-lg font-bold text-white">Nava Dharani Chapter Map</h3>
+              <p class="text-xs text-slate-400">Quick visual overview of the space settlement chapters — tap any card to research it in Google AI Mode.</p>
+            </div>
+            <span class="text-[11px] mono text-cyan-300 px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25">8 SECTIONS</span>
           </div>
-          <div class="flex flex-wrap gap-2.5 pt-2">
-            <a id="doc-last-open" href="#" target="_blank" rel="noopener noreferrer"
-              class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">
-              Open 2025 Doc ↗
-            </a>
-            <button onclick="copyLink(siteConfig.lastYearDocUrl, '2025 Doc link copied!')"
-              class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-sm transition">
-              Copy 2025 Link
-            </button>
-          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5" id="chapter-map-grid"></div>
         </div>
       </section>
     </main>
@@ -346,15 +790,16 @@
   <!-- =========================================================
        VIEW 4: ADMIN CONTROL PANEL
   ========================================================== -->
-  <div id="admin-view" class="hidden min-h-screen flex flex-col">
+  <div id="admin-view" class="app-layer hidden min-h-screen flex flex-col">
     <header class="glass border-b border-slate-800/80 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-30">
       <div class="flex items-center gap-3">
-        <button onclick="openWelcomeView()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
-          ← Back
+        <button onclick="openWelcomeView()" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+          Back
         </button>
         <div>
           <div class="text-sm font-bold text-white">Admin Control Panel</div>
-          <div class="text-[11px] text-indigo-300">Leader Access • Full Team Control</div>
+          <div class="text-[11px] text-indigo-300">Leader Command Center • Full Team Control</div>
         </div>
       </div>
       <button onclick="logout()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
@@ -362,29 +807,30 @@
       </button>
     </header>
 
-    <nav class="border-b border-slate-800/80 bg-slate-950/60 px-4 sm:px-6 flex gap-2 overflow-x-auto">
-      <button data-admin-tab="users" onclick="switchAdminTab('users')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">👥 Users & Headings</button>
-      <button data-admin-tab="monitor" onclick="switchAdminTab('monitor')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">👀 Live Monitor (See What They See)</button>
-      <button data-admin-tab="docs" onclick="switchAdminTab('docs')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">📄 Global Doc & Projects</button>
+    <nav class="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md px-4 sm:px-6 flex gap-2 overflow-x-auto">
+      <button data-admin-tab="users" onclick="switchAdminTab('users')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">Users & Headings</button>
+      <button data-admin-tab="monitor" onclick="switchAdminTab('monitor')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">Live Monitor (See What They See)</button>
+      <button data-admin-tab="docs" onclick="switchAdminTab('docs')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">Global Doc & Projects</button>
     </nav>
 
     <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
+      <div id="admin-stats-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 anim-fade-up"></div>
 
       <!-- ADMIN TAB 1: USERS & HEADINGS -->
-      <section id="admin-tab-users" class="space-y-6">
+      <section id="admin-tab-users" class="space-y-6 anim-fade-up">
         <div class="glass rounded-2xl p-5">
           <h3 class="text-base font-bold text-white mb-4">Add New Student or Admin</h3>
           <form onsubmit="adminAddUser(event)" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <input id="new-user-name" type="text" required placeholder="Display Name" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
-            <input id="new-user-username" type="text" required placeholder="Username (no spaces)" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
-            <input id="new-user-password" type="text" required placeholder="Password" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
-            <input id="new-user-chapter" type="text" placeholder="Chapter (e.g. Ch 4 Ops)" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
+            <input id="new-user-name" type="text" required placeholder="Display Name" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none" />
+            <input id="new-user-username" type="text" required placeholder="Username (no spaces)" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none" />
+            <input id="new-user-password" type="text" required placeholder="Password" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none" />
+            <input id="new-user-chapter" type="text" placeholder="Chapter (e.g. Ch 4 Ops)" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none" />
             <div class="flex gap-2">
-              <select id="new-user-role" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+              <select id="new-user-role" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none">
                 <option value="student">Student</option>
                 <option value="admin">Admin</option>
               </select>
-              <button type="submit" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm whitespace-nowrap">Add</button>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm whitespace-nowrap transition">Add</button>
             </div>
           </form>
         </div>
@@ -392,7 +838,7 @@
         <div class="glass rounded-2xl overflow-hidden">
           <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
             <h3 class="text-base font-bold text-white">Team Directory</h3>
-            <button onclick="toggleShowPasswords()" id="toggle-pw-btn" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+            <button onclick="toggleShowPasswords()" id="toggle-pw-btn" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
               Show Passwords
             </button>
           </div>
@@ -405,7 +851,7 @@
                   <th class="px-5 py-3">Password</th>
                   <th class="px-5 py-3">Role</th>
                   <th class="px-5 py-3">Chapter</th>
-                  <th class="px-5 py-3">Headings</th>
+                  <th class="px-5 py-3">Progress</th>
                   <th class="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -416,58 +862,66 @@
       </section>
 
       <!-- ADMIN TAB 2: LIVE MONITOR -->
-      <section id="admin-tab-monitor" class="hidden space-y-5">
+      <section id="admin-tab-monitor" class="hidden space-y-5 anim-fade-up">
+        <div id="monitor-overview-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+
         <div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div class="text-sm font-bold text-white">Live Student Monitor</div>
-            <div class="text-xs text-slate-400">Select a team member to inspect their Gemini chats, Notepad tabs, and Heading progress.</div>
+            <div class="text-sm font-bold text-white">Live Student Mirror</div>
+            <div class="text-xs text-slate-400">Inspect Gemini chats, Google AI Mode queries, Notepad tabs, and Headings.</div>
           </div>
           <div id="monitor-student-pills" class="flex flex-wrap gap-2"></div>
         </div>
 
-        <div id="monitor-detail-card" class="glass rounded-2xl p-5 space-y-5">
+        <div class="glass rounded-2xl p-5 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
               <h3 id="monitor-selected-title" class="text-lg font-bold text-white">Select a user</h3>
               <p id="monitor-selected-sub" class="text-xs text-cyan-300"></p>
             </div>
             <div class="flex gap-2">
-              <button onclick="exportMonitorChat()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Export Chat</button>
-              <button onclick="clearMonitorChat()" class="text-xs px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30">Clear Chat</button>
+              <button onclick="exportMonitorChat()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">Export Chat</button>
+              <button onclick="clearMonitorChat()" class="text-xs px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">Clear Chat</button>
             </div>
           </div>
 
           <div class="grid lg:grid-cols-2 gap-5">
-            <!-- Gemini Chat Mirror -->
-            <div class="rounded-xl bg-slate-950/70 border border-slate-800 flex flex-col h-96">
-              <div class="px-4 py-2.5 border-b border-slate-800 text-xs font-semibold text-cyan-300">✨ Gemini Chat History</div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 flex flex-col h-96 overflow-hidden">
+              <div class="px-4 py-2.5 border-b border-slate-800 text-xs font-semibold text-cyan-300 flex items-center justify-between">
+                <span>Gemini & AI Mode History</span>
+                <span class="text-[10px] mono text-emerald-400">● SYNC</span>
+              </div>
               <div id="monitor-chat-box" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm"></div>
-              <form onsubmit="sendLeaderFeedback(event)" class="p-2.5 border-t border-slate-800 flex gap-2">
+              <form onsubmit="sendLeaderFeedback(event)" class="p-2.5 border-t border-slate-800 flex gap-2 bg-slate-950/90">
                 <input id="leader-feedback-input" type="text" placeholder="Send a Leader note to this student..."
-                  class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs" />
-                <button type="submit" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Send</button>
+                  class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs focus:border-indigo-400 focus:outline-none" />
+                <button type="submit" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">Send</button>
               </form>
             </div>
 
-            <!-- Notepad & Headings Mirror -->
-            <div class="rounded-xl bg-slate-950/70 border border-slate-800 flex flex-col h-96">
-              <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between text-xs font-semibold text-indigo-300">
-                <span>📝 Multi-Tab Notepad</span>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 flex flex-col h-96 overflow-hidden">
+              <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2 text-xs font-semibold text-indigo-300">
+                <span class="whitespace-nowrap">Multi-Tab Notepad</span>
                 <div id="monitor-np-tabs" class="flex gap-1 overflow-x-auto"></div>
               </div>
               <pre id="monitor-np-content" class="flex-1 overflow-y-auto p-4 text-xs text-slate-300 mono whitespace-pre-wrap"></pre>
-              <div id="monitor-headings-summary" class="px-4 py-2.5 border-t border-slate-800 text-xs text-slate-400"></div>
+              <div class="px-4 py-2.5 border-t border-slate-800 space-y-1.5 bg-slate-950/90">
+                <div id="monitor-headings-summary" class="text-xs text-slate-300 font-medium"></div>
+                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="monitor-headings-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all" style="width:0%"></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       <!-- ADMIN TAB 3: GLOBAL DOC & PROJECTS -->
-      <section id="admin-tab-docs" class="hidden">
+      <section id="admin-tab-docs" class="hidden anim-fade-up">
         <form onsubmit="saveSiteConfig(event)" class="glass rounded-2xl p-6 space-y-5 max-w-3xl">
           <div>
             <h3 class="text-lg font-bold text-white">Global Document Links</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Update the 2026–2027 and 2025 project links for everyone.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Update the 2026–2027 and 2025 project links shown to the team.</p>
           </div>
           <div class="space-y-4">
             <div>
@@ -496,7 +950,7 @@
               <textarea id="cfg-last-desc" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm"></textarea>
             </div>
           </div>
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition">
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm transition">
             Save Project Links
           </button>
         </form>
@@ -505,28 +959,194 @@
   </div>
 
   <!-- MODAL: ASSIGN HEADINGS -->
-  <div id="headings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md glass rounded-2xl p-6 space-y-4">
+  <div id="headings-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md glass rounded-2xl p-6 space-y-4 anim-fade-up">
       <div class="flex items-center justify-between">
         <h3 id="headings-modal-title" class="text-base font-bold text-white">Assign Headings</h3>
-        <button onclick="closeHeadingsModal()" class="text-slate-400 hover:text-white text-lg">×</button>
+        <button onclick="closeHeadingsModal()" class="text-slate-400 hover:text-white text-xl leading-none px-1">×</button>
       </div>
       <div id="headings-modal-list" class="max-h-60 overflow-y-auto space-y-2"></div>
       <form onsubmit="addHeadingToUser(event)" class="flex gap-2">
         <input id="new-heading-input" type="text" required placeholder="e.g. 6.1 Industries"
-          class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm" />
-        <button type="submit" class="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm">Add</button>
+          class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none" />
+        <button type="submit" class="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition">Add</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GEMINI API KEY & MODEL SETTINGS -->
+  <div id="api-key-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md glass rounded-2xl p-6 space-y-4 anim-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Gemini API Settings</h3>
+        <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-white text-xl leading-none px-1">×</button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Paste your free <strong class="text-cyan-300">AIza...</strong> key from Google AI Studio (<span class="mono">aistudio.google.com</span>). It is saved <strong class="text-white">only inside this browser</strong> (<span class="mono">localStorage</span>) and is never uploaded to GitHub.
+      </p>
+      <form onsubmit="saveApiKeySettings(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">API Key</label>
+          <input id="api-key-input" type="password" placeholder="AIza..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm mono focus:border-cyan-400 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">Model ID</label>
+          <input id="api-model-input" type="text" placeholder="gemini-3.5-flash-lite"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-cyan-300 text-sm mono focus:border-cyan-400 focus:outline-none" />
+          <p class="text-[11px] text-slate-500 mt-1">Default: <span class="mono">gemini-3.5-flash-lite</span>.</p>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button type="button" onclick="clearApiKey()" class="text-xs px-3 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">Clear Key</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeApiKeyModal()" class="text-xs px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancel</button>
+            <button type="submit" class="text-xs px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition">Save Settings</button>
+          </div>
+        </div>
       </form>
     </div>
   </div>
 
   <script>
     // =========================================================
-    // STORAGE & DEFAULT DATA (Works immediately on GitHub Pages)
+    // ANIMATED STARFIELD & CONSTELLATION CANVAS
+    // =========================================================
+    (function initSpaceCanvas() {
+      const canvas = document.getElementById('space-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w = 0, h = 0;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const stars = [];
+      const meteors = [];
+      const mouse = { x: -9999, y: -9999 };
+      const STAR_COUNT = 115;
+
+      function resize() {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function createStars() {
+        stars.length = 0;
+        for (let i = 0; i < STAR_COUNT; i++) {
+          stars.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 1.5 + 0.35,
+            speed: Math.random() * 0.14 + 0.03,
+            alpha: Math.random() * 0.7 + 0.25,
+            twinkle: Math.random() * Math.PI * 2,
+            hue: Math.random() > 0.72 ? '#67e8f9' : (Math.random() > 0.5 ? '#c7d2fe' : '#f8fafc')
+          });
+        }
+      }
+
+      function maybeSpawnMeteor() {
+        if (meteors.length < 2 && Math.random() < 0.008) {
+          meteors.push({
+            x: Math.random() * w * 0.85,
+            y: Math.random() * h * 0.4,
+            vx: 5.5 + Math.random() * 3.5,
+            vy: 2.2 + Math.random() * 1.8,
+            life: 0,
+            maxLife: 42 + Math.random() * 20
+          });
+        }
+      }
+
+      window.addEventListener('resize', () => { resize(); createStars(); });
+      window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+      window.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999; });
+
+      resize();
+      createStars();
+
+      function tick() {
+        ctx.clearRect(0, 0, w, h);
+
+        const g1 = ctx.createRadialGradient(w * 0.14, h * 0.14, 0, w * 0.14, h * 0.14, w * 0.45);
+        g1.addColorStop(0, 'rgba(34, 211, 238, 0.11)');
+        g1.addColorStop(1, 'rgba(3, 6, 18, 0)');
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, w, h);
+
+        const g2 = ctx.createRadialGradient(w * 0.86, h * 0.22, 0, w * 0.86, h * 0.22, w * 0.48);
+        g2.addColorStop(0, 'rgba(99, 102, 241, 0.14)');
+        g2.addColorStop(1, 'rgba(3, 6, 18, 0)');
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, w, h);
+
+        const g3 = ctx.createRadialGradient(w * 0.5, h * 0.96, 0, w * 0.5, h * 0.96, w * 0.5);
+        g3.addColorStop(0, 'rgba(14, 165, 233, 0.08)');
+        g3.addColorStop(1, 'rgba(3, 6, 18, 0)');
+        ctx.fillStyle = g3;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          s.y += s.speed;
+          if (s.y > h + 4) { s.y = -4; s.x = Math.random() * w; }
+          s.twinkle += 0.02;
+          const a = Math.max(0.12, Math.min(1, s.alpha + Math.sin(s.twinkle) * 0.22));
+          ctx.globalAlpha = a;
+          ctx.fillStyle = s.hue;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          const dx = mouse.x - s.x;
+          const dy = mouse.y - s.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 130) {
+            ctx.globalAlpha = (1 - dist / 130) * 0.24;
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(s.x, s.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        maybeSpawnMeteor();
+        for (let i = meteors.length - 1; i >= 0; i--) {
+          const m = meteors[i];
+          m.life++;
+          m.x += m.vx;
+          m.y += m.vy;
+          const p = 1 - m.life / m.maxLife;
+          const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 11, m.y - m.vy * 11);
+          grad.addColorStop(0, `rgba(224, 242, 254, ${0.85 * p})`);
+          grad.addColorStop(0.5, `rgba(56, 189, 248, ${0.4 * p})`);
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.lineTo(m.x - m.vx * 11, m.y - m.vy * 11);
+          ctx.stroke();
+          if (m.life >= m.maxLife) meteors.splice(i, 1);
+        }
+
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+
+    // =========================================================
+    // STORAGE & DEFAULT DATA
     // =========================================================
     const STORE_USERS = 'nd_portal_users_v1';
     const STORE_CONFIG = 'nd_portal_config_v1';
     const SESSION_USER = 'nd_portal_session_v1';
+    const KEY_API = 'gemini_api_key';
+    const KEY_MODEL = 'gemini_api_model';
+    const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
     const defaultConfig = {
       currentDocTitle: 'Nava Dharani — NSS Space Settlement Project (2026–2027)',
@@ -569,7 +1189,31 @@
       }
     ];
 
-    let siteConfig = loadJSON(STORE_CONFIG, defaultConfig);
+    const chapterCardsData = [
+      { num: '01', name: 'Introduction & Mission', query: 'NSS Space Settlement chapter 1 introduction mission overview', color: 'cyan', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>' },
+      { num: '02', name: 'Structure & Gravity', query: 'Space settlement orbital torus structure artificial gravity design', color: 'sky', icon: '<ellipse cx="12" cy="12" rx="9" ry="4"/><ellipse cx="12" cy="12" rx="4" ry="9"/>' },
+      { num: '03', name: 'Location & Shielding', query: 'Lagrange point L5 space settlement cosmic radiation shielding', color: 'indigo', icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>' },
+      { num: '04', name: 'Operations & Automation', query: 'Space settlement AI robotics power manufacturing communications', color: 'violet', icon: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>' },
+      { num: '05', name: 'Human Life Support', query: 'Closed loop life support oxygen food water temperature waste space habitat', color: 'emerald', icon: '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>' },
+      { num: '06', name: 'Trade & Business', query: 'Space settlement industries mining export spaceport finance', color: 'amber', icon: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>' },
+      { num: '07', name: 'Cost & Schedule', query: 'Space settlement construction timeline budget risk management', color: 'rose', icon: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>' },
+      { num: '08', name: 'Bibliography & Sources', query: 'NASA orbital space settlement engineering standards references', color: 'slate', icon: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' }
+    ];
+
+    function deepClone(v) {
+      return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v));
+    }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : deepClone(fallback);
+      } catch {
+        return deepClone(fallback);
+      }
+    }
+
+    let siteConfig = Object.assign(deepClone(defaultConfig), loadJSON(STORE_CONFIG, defaultConfig));
     let users = loadJSON(STORE_USERS, defaultUsers);
     let currentUser = null;
     let activeWsTab = 'gemini';
@@ -582,31 +1226,41 @@
     let headingsModalUsername = null;
     let mirrorSelectedUsername = null;
     let mirrorActiveTabId = null;
+    let headingsFilter = 'all';
+    let isChatLoading = false;
 
-    function loadJSON(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : structuredClone(fallback);
-      } catch {
-        return structuredClone(fallback);
-      }
-    }
     function persistAll() {
       localStorage.setItem(STORE_USERS, JSON.stringify(users));
       localStorage.setItem(STORE_CONFIG, JSON.stringify(siteConfig));
     }
+
     function getUser(username) {
       return users.find(u => u.username.toLowerCase() === String(username || '').toLowerCase());
     }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
+      document.getElementById('toast-text').textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
+
     function copyLink(url, msg) {
       navigator.clipboard.writeText(url).then(() => showToast(msg || 'Copied!')).catch(() => showToast('Could not copy link'));
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function formatRichText(raw) {
+      let safe = escapeHtml(raw);
+      safe = safe.replace(/```([\s\S]*?)```/g, '<pre class="my-2 p-3 rounded-lg bg-slate-950/90 border border-slate-700/70 mono text-xs overflow-x-auto text-cyan-200">$1</pre>');
+      safe = safe.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-slate-950/80 text-cyan-300 mono text-xs">$1</code>');
+      safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+      safe = safe.replace(/^\* (.+)$/gm, '<span class="block pl-3 relative before:content-[\'•\'] before:absolute before:left-0 before:text-cyan-400">$1</span>');
+      return safe;
     }
 
     // =========================================================
@@ -618,6 +1272,11 @@
       });
     }
 
+    function toggleLoginPassword() {
+      const inp = document.getElementById('login-password');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
     function handleLogin(e) {
       e.preventDefault();
       const u = document.getElementById('login-username').value.trim();
@@ -625,7 +1284,7 @@
       const err = document.getElementById('login-error');
       const found = getUser(u);
       if (!found || found.password !== p) {
-        err.textContent = 'Invalid username or password.';
+        err.textContent = 'Invalid username or password. Please try again.';
         err.classList.remove('hidden');
         return;
       }
@@ -642,14 +1301,27 @@
       showView('login-view');
     }
 
+    function updateRing(circleId, pctId, pct, circumference) {
+      const c = document.getElementById(circleId);
+      const t = document.getElementById(pctId);
+      if (c) c.style.strokeDashoffset = (circumference * (1 - pct / 100)).toFixed(2);
+      if (t) t.textContent = `${pct}%`;
+    }
+
     function openWelcomeView() {
       if (!currentUser) return showView('login-view');
       document.getElementById('welcome-greeting').textContent = `Hi, ${currentUser.displayName}!`;
       document.getElementById('welcome-chapter-subtitle').textContent = currentUser.chapter
         ? `${currentUser.chapter} • What would you like to work on?`
         : 'What would you like to work on right now?';
-      const remaining = (currentUser.headings || []).filter(h => !h.done).length;
-      document.getElementById('welcome-headings-badge').textContent = `${remaining} left`;
+      const list = currentUser.headings || [];
+      const done = list.filter(h => h.done).length;
+      const remaining = list.length - done;
+      const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+      document.getElementById('welcome-headings-badge').textContent = remaining === 0 && list.length > 0 ? 'All done!' : `${remaining} remaining`;
+      document.getElementById('welcome-headings-badge').className = `text-sm font-bold mt-0.5 ${remaining === 0 && list.length > 0 ? 'text-emerald-400' : 'text-amber-300'}`;
+      updateRing('welcome-ring-progress', 'welcome-ring-pct', pct, 163.36);
+
       const isAdmin = currentUser.role === 'admin';
       const rb = document.getElementById('welcome-role-badge');
       rb.textContent = currentUser.role;
@@ -663,6 +1335,7 @@
       document.getElementById('ws-user-name').textContent = currentUser.displayName;
       document.getElementById('ws-user-role').textContent = currentUser.role;
       document.getElementById('ws-admin-btn').classList.toggle('hidden', currentUser.role !== 'admin');
+      document.getElementById('active-model-badge').textContent = localStorage.getItem(KEY_MODEL) || DEFAULT_MODEL;
       showView('workspace-view');
       switchWsTab(tab || 'gemini');
     }
@@ -674,26 +1347,41 @@
       });
       document.querySelectorAll('.ws-tab-btn').forEach(btn => {
         const active = btn.dataset.wsTab === tab;
-        btn.className = `ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap ${
+        btn.className = `ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-2 ${
           active ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400 hover:text-white'
         }`;
       });
-      if (tab === 'gemini') renderChat();
+      if (tab === 'gemini') { renderChat(); renderAIModeRecent(); }
       if (tab === 'headings') renderHeadings();
       if (tab === 'notepad') renderNotepad();
       if (tab === 'docs') renderDocs();
     }
 
     // =========================================================
-    // GEMINI API KEY + BUILT-IN CHAT
+    // GEMINI API MODAL + BUILT-IN CHAT + GOOGLE AI MODE
     // =========================================================
-    function setGeminiApiKey() {
-      const current = localStorage.getItem('gemini_api_key') || '';
-      const key = prompt('Paste your free Gemini API key from Google AI Studio (saved only in this browser):', current);
-      if (key !== null) {
-        localStorage.setItem('gemini_api_key', key.trim());
-        showToast(key.trim() ? 'Gemini API key saved in this browser!' : 'Gemini API key cleared.');
-      }
+    function openApiKeyModal() {
+      document.getElementById('api-key-input').value = localStorage.getItem(KEY_API) || '';
+      document.getElementById('api-model-input').value = localStorage.getItem(KEY_MODEL) || DEFAULT_MODEL;
+      document.getElementById('api-key-modal').classList.remove('hidden');
+    }
+    function closeApiKeyModal() {
+      document.getElementById('api-key-modal').classList.add('hidden');
+    }
+    function saveApiKeySettings(e) {
+      e.preventDefault();
+      const key = document.getElementById('api-key-input').value.trim();
+      const model = document.getElementById('api-model-input').value.trim() || DEFAULT_MODEL;
+      localStorage.setItem(KEY_API, key);
+      localStorage.setItem(KEY_MODEL, model);
+      document.getElementById('active-model-badge').textContent = model;
+      closeApiKeyModal();
+      showToast(key ? `Saved! Using ${model}.` : 'Model updated (no API key set).');
+    }
+    function clearApiKey() {
+      localStorage.removeItem(KEY_API);
+      document.getElementById('api-key-input').value = '';
+      showToast('Gemini API key cleared from this browser.');
     }
 
     function switchGeminiSubTab(sub) {
@@ -701,87 +1389,212 @@
       document.getElementById('gemini-chat-panel').classList.toggle('hidden', !isChat);
       document.getElementById('gemini-web-panel').classList.toggle('hidden', isChat);
       document.getElementById('gemini-sub-chat-btn').className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
-        isChat ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+        isChat ? 'bg-gradient-to-r from-cyan-500 to-indigo-500 text-slate-950' : 'text-slate-400 hover:text-white'
       }`;
       document.getElementById('gemini-sub-web-btn').className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
-        !isChat ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+        !isChat ? 'bg-gradient-to-r from-cyan-500 to-indigo-500 text-slate-950' : 'text-slate-400 hover:text-white'
       }`;
+      if (!isChat) renderAIModeRecent();
+    }
+
+    function fillPrompt(text) {
+      const inp = document.getElementById('chat-input');
+      inp.value = text;
+      inp.focus();
     }
 
     function renderChat() {
       const box = document.getElementById('chat-messages');
       const chats = currentUser.chats || [];
-      if (!chats.length) {
-        box.innerHTML = `<div class="text-center text-slate-500 text-sm py-12">Ask Gemini anything about your Nava Dharani chapter! Click <strong>🔑 Set API Key</strong> above first to connect your free Google AI Studio key.</div>`;
+      if (!chats.length && !isChatLoading) {
+        box.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-10 px-4 space-y-3">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 border border-cyan-400/30 flex items-center justify-center shadow-lg shadow-cyan-500/10">
+              <svg class="w-8 h-8 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z" fill="rgba(34,211,238,0.2)"/></svg>
+            </div>
+            <h3 class="text-base font-bold text-white">Gemini Ready for Nava Dharani</h3>
+            <p class="text-xs text-slate-400 max-w-sm">Click <strong class="text-cyan-300">Set API Key</strong> above to connect your free Google AI Studio key—or tap the <strong class="text-white">Google AI Mode</strong> tab for instant free web answers.</p>
+          </div>`;
         return;
       }
-      box.innerHTML = chats.map(m => {
+
+      const itemsHtml = chats.map(m => {
         if (m.role === 'user') {
-          return `<div class="flex justify-end"><div class="max-w-[80%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-cyan-500 text-slate-950 font-medium text-sm whitespace-pre-wrap">${escapeHtml(m.text)}</div></div>`;
+          return `
+            <div class="flex justify-end items-end gap-2.5">
+              <div class="max-w-[80%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 font-medium text-sm whitespace-pre-wrap shadow-md shadow-cyan-500/15">${escapeHtml(m.text)}</div>
+              <div class="w-7 h-7 rounded-full bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-[11px] font-bold text-cyan-200 shrink-0">${escapeHtml((currentUser.displayName || 'U')[0].toUpperCase())}</div>
+            </div>`;
+        }
+        if (m.role === 'aimode') {
+          const safeUrl = `https://www.google.com/search?q=${encodeURIComponent(m.text)}&udm=50`;
+          return `
+            <div class="flex justify-end items-end gap-2.5">
+              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="max-w-[82%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-sky-500/15 border border-sky-400/35 text-sky-100 text-sm hover:bg-sky-500/25 transition">
+                <div class="text-[10px] font-bold uppercase text-sky-300 tracking-wider mb-0.5">Google AI Mode Search ↗</div>
+                ${escapeHtml(m.text)}
+              </a>
+            </div>`;
         }
         if (m.role === 'leader') {
-          return `<div class="flex justify-start"><div class="max-w-[80%] px-4 py-2.5 rounded-2xl rounded-bl-sm bg-indigo-500/20 border border-indigo-500/40 text-indigo-100 text-sm whitespace-pre-wrap"><div class="text-[10px] font-bold text-indigo-300 uppercase mb-1">Leader Feedback</div>${escapeHtml(m.text)}</div></div>`;
+          return `
+            <div class="flex justify-start items-end gap-2.5">
+              <div class="w-7 h-7 rounded-full bg-indigo-500/25 border border-indigo-400/50 flex items-center justify-center text-indigo-300 shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <div class="max-w-[80%] px-4 py-2.5 rounded-2xl rounded-bl-sm bg-indigo-500/20 border border-indigo-400/40 text-indigo-100 text-sm whitespace-pre-wrap">
+                <div class="text-[10px] font-bold text-indigo-300 uppercase mb-0.5">Leader Feedback</div>
+                ${formatRichText(m.text)}
+              </div>
+            </div>`;
         }
-        return `<div class="flex justify-start"><div class="max-w-[85%] px-4 py-2.5 rounded-2xl rounded-bl-sm bg-slate-800/90 border border-slate-700 text-slate-100 text-sm whitespace-pre-wrap">${escapeHtml(m.text)}</div></div>`;
+        return `
+          <div class="flex justify-start items-end gap-2.5">
+            <div class="w-7 h-7 rounded-full bg-slate-800 border border-cyan-500/35 flex items-center justify-center text-cyan-300 shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/></svg>
+            </div>
+            <div class="max-w-[85%] px-4 py-3 rounded-2xl rounded-bl-sm bg-slate-800/90 border border-slate-700/90 text-slate-100 text-sm whitespace-pre-wrap leading-relaxed">${formatRichText(m.text)}</div>
+          </div>`;
       }).join('');
+
+      const loadingHtml = isChatLoading ? `
+        <div class="flex justify-start items-end gap-2.5">
+          <div class="w-7 h-7 rounded-full bg-slate-800 border border-cyan-500/35 flex items-center justify-center text-cyan-300 shrink-0">
+            <svg class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/></svg>
+          </div>
+          <div class="px-4 py-3 rounded-2xl rounded-bl-sm bg-slate-800/90 border border-slate-700 flex items-center gap-1.5">
+            <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+          </div>
+        </div>` : '';
+
+      box.innerHTML = itemsHtml + loadingHtml;
       box.scrollTop = box.scrollHeight;
+    }
+
+    function buildGeminiContents(chats) {
+      const filtered = (chats || []).filter(m => m.role === 'user' || m.role === 'model').slice(-16);
+      const merged = [];
+      for (const m of filtered) {
+        const prev = merged[merged.length - 1];
+        if (prev && prev.role === m.role) {
+          prev.parts[0].text += '\n' + m.text;
+        } else {
+          merged.push({ role: m.role, parts: [{ text: m.text }] });
+        }
+      }
+      while (merged.length && merged[0].role !== 'user') merged.shift();
+      while (merged.length && merged[merged.length - 1].role !== 'user') merged.pop();
+      return merged;
     }
 
     async function sendChatMessage(e) {
       e.preventDefault();
+      if (isChatLoading) return;
       const input = document.getElementById('chat-input');
       const text = input.value.trim();
       if (!text) return;
 
-      const apiKey = localStorage.getItem('gemini_api_key') || '';
+      const apiKey = localStorage.getItem(KEY_API) || '';
       if (!apiKey) {
-        setGeminiApiKey();
+        openApiKeyModal();
+        showToast('Paste your free AIza... key first!');
         return;
       }
 
+      const model = localStorage.getItem(KEY_MODEL) || DEFAULT_MODEL;
       input.value = '';
       currentUser.chats = currentUser.chats || [];
       currentUser.chats.push({ role: 'user', text, ts: Date.now() });
       persistAll();
-      renderChat();
 
+      isChatLoading = true;
+      renderChat();
       const btn = document.getElementById('chat-send-btn');
       btn.disabled = true;
-      btn.textContent = '...';
 
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const contents = buildGeminiContents(currentUser.chats);
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text }] }]
-          })
+          body: JSON.stringify({ contents })
         });
         const data = await res.json();
         const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text
           || (data?.error?.message ? `Error: ${data.error.message}` : 'No response received from Gemini.');
         currentUser.chats.push({ role: 'model', text: reply, ts: Date.now() });
       } catch (err) {
-        currentUser.chats.push({ role: 'model', text: 'Could not reach Gemini. Please check your internet connection and API key.', ts: Date.now() });
+        currentUser.chats.push({ role: 'model', text: 'Could not reach Gemini. Please check your internet connection, API key, and model ID.', ts: Date.now() });
       } finally {
+        isChatLoading = false;
         btn.disabled = false;
-        btn.textContent = 'Send';
         persistAll();
         renderChat();
       }
     }
 
     function clearMyChat() {
-      if (!confirm('Clear your Gemini chat history?')) return;
+      if (!confirm('Clear your Gemini chat & AI Mode history?')) return;
       currentUser.chats = [];
       persistAll();
       renderChat();
+      renderAIModeRecent();
+    }
+
+    function openGoogleAIMode(e) {
+      e.preventDefault();
+      const inp = document.getElementById('ai-mode-input');
+      const q = inp.value.trim();
+      if (!q) return;
+      launchQuickAIMode(q);
+      inp.value = '';
+    }
+
+    function launchQuickAIMode(q) {
+      if (currentUser) {
+        currentUser.chats = currentUser.chats || [];
+        currentUser.chats.push({ role: 'aimode', text: q, ts: Date.now() });
+        persistAll();
+        renderAIModeRecent();
+      }
+      const url = `https://www.google.com/search?q=${encodeURIComponent(q)}&udm=50`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      showToast('Opened in Google AI Mode!');
+    }
+
+    function renderAIModeRecent() {
+      const box = document.getElementById('ai-mode-recent');
+      if (!box || !currentUser) return;
+      const items = (currentUser.chats || []).filter(m => m.role === 'aimode').slice(-5).reverse();
+      if (!items.length) {
+        box.innerHTML = `<div class="text-[11px] text-slate-500 text-center">Your recent Google AI Mode searches will appear here.</div>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 mb-2">Recent Google AI Mode Searches</div>
+        <div class="space-y-1.5">
+          ${items.map(m => `
+            <a href="https://www.google.com/search?q=${encodeURIComponent(m.text)}&udm=50" target="_blank" rel="noopener noreferrer"
+              class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-800 text-xs text-slate-200 transition">
+              <span class="truncate">${escapeHtml(m.text)}</span>
+              <span class="text-cyan-300 shrink-0 ml-2">↗</span>
+            </a>`).join('')}
+        </div>`;
     }
 
     // =========================================================
     // HEADINGS CHECKLIST
     // =========================================================
+    function setHeadingsFilter(f) {
+      headingsFilter = f;
+      ['all', 'todo', 'done'].forEach(k => {
+        const el = document.getElementById(`hfilter-${k}`);
+        if (el) el.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${k === f ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`;
+      });
+      renderHeadings();
+    }
+
     function renderHeadings() {
       const list = currentUser.headings || [];
       const done = list.filter(h => h.done).length;
@@ -789,16 +1602,27 @@
       document.getElementById('headings-chapter-label').textContent = currentUser.chapter || 'Assigned Tasks';
       document.getElementById('headings-progress-text').textContent = `${done} / ${list.length} completed`;
       document.getElementById('headings-progress-bar').style.width = `${pct}%`;
+      updateRing('headings-ring-circle', 'headings-ring-pct', pct, 238.76);
 
       const container = document.getElementById('headings-list');
-      if (!list.length) {
-        container.innerHTML = `<div class="text-sm text-slate-400 p-4 rounded-xl bg-slate-900/60 border border-slate-800">No headings assigned yet. Ask your team leader to assign headings in the Admin Control Panel.</div>`;
+      const indexed = list.map((h, i) => ({ h, i })).filter(({ h }) => {
+        if (headingsFilter === 'todo') return !h.done;
+        if (headingsFilter === 'done') return h.done;
+        return true;
+      });
+
+      if (!indexed.length) {
+        container.innerHTML = `<div class="text-sm text-slate-400 p-5 rounded-xl bg-slate-900/60 border border-slate-800 text-center">${list.length ? 'No headings match this filter.' : 'No headings assigned yet. Ask your team leader to assign headings in the Admin Control Panel.'}</div>`;
         return;
       }
-      container.innerHTML = list.map((h, i) => `
-        <label class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-slate-700 cursor-pointer transition">
-          <input type="checkbox" ${h.done ? 'checked' : ''} onchange="toggleHeading(${i})" class="w-4 h-4 accent-cyan-400" />
-          <span class="text-sm ${h.done ? 'line-through text-slate-500' : 'text-slate-100'}">${escapeHtml(h.title)}</span>
+
+      container.innerHTML = indexed.map(({ h, i }) => `
+        <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-900/75 border ${h.done ? 'border-emerald-500/25' : 'border-slate-800 hover:border-cyan-400/35'} cursor-pointer transition">
+          <span class="flex items-center gap-3 min-w-0">
+            <input type="checkbox" ${h.done ? 'checked' : ''} onchange="toggleHeading(${i})" class="w-4 h-4 accent-cyan-400 shrink-0" />
+            <span class="text-sm truncate ${h.done ? 'line-through text-slate-500' : 'text-slate-100'}">${escapeHtml(h.title)}</span>
+          </span>
+          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${h.done ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">${h.done ? 'Done' : 'To Do'}</span>
         </label>
       `).join('');
     }
@@ -827,12 +1651,13 @@
       strip.innerHTML = currentUser.notes.map(n => {
         const active = n.id === npActiveTabId;
         return `
-          <div onclick="npSelectTab('${n.id}')" ondblclick="npRenameTab('${n.id}')"
+          <div data-tab-id="${escapeHtml(n.id)}" onclick="npSelectTab(this.dataset.tabId)" ondblclick="npRenameTab(this.dataset.tabId)"
             class="group flex items-center gap-2 px-3 py-1.5 rounded-t-lg text-xs cursor-pointer select-none transition border-t border-x ${
-              active ? 'bg-slate-900/90 text-white border-slate-700' : 'bg-slate-950/60 text-slate-400 border-transparent hover:bg-slate-900/50'
+              active ? 'bg-slate-900 text-white border-cyan-500/40' : 'bg-slate-950/60 text-slate-400 border-transparent hover:bg-slate-900/50'
             }">
+            <span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-cyan-400' : 'bg-slate-600'}"></span>
             <span class="max-w-[120px] truncate">${escapeHtml(n.title)}</span>
-            <button onclick="event.stopPropagation(); npCloseTab('${n.id}')" class="text-slate-500 hover:text-rose-400 font-bold">×</button>
+            <button data-close-id="${escapeHtml(n.id)}" onclick="event.stopPropagation(); npCloseTab(this.dataset.closeId)" class="text-slate-500 hover:text-rose-400 font-bold">×</button>
           </div>`;
       }).join('');
 
@@ -882,10 +1707,12 @@
       if (!n) return;
       n.content = document.getElementById('np-editor').value;
       document.getElementById('np-save-status').textContent = 'Saving...';
+      document.getElementById('np-save-dot').className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
       clearTimeout(noteSaveTimer);
       noteSaveTimer = setTimeout(() => {
         persistAll();
         document.getElementById('np-save-status').textContent = 'Auto-Saved';
+        document.getElementById('np-save-dot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
       }, 300);
       npUpdateCounts();
     }
@@ -924,8 +1751,19 @@
     }
 
     // =========================================================
-    // PROJECT DOCS
+    // PROJECT DOCS + 8-CHAPTER VISUAL MAP
     // =========================================================
+    const colorMap = {
+      cyan: 'text-cyan-300 bg-cyan-500/15 border-cyan-400/30',
+      sky: 'text-sky-300 bg-sky-500/15 border-sky-400/30',
+      indigo: 'text-indigo-300 bg-indigo-500/15 border-indigo-400/30',
+      violet: 'text-violet-300 bg-violet-500/15 border-violet-400/30',
+      emerald: 'text-emerald-300 bg-emerald-500/15 border-emerald-400/30',
+      amber: 'text-amber-300 bg-amber-500/15 border-amber-400/30',
+      rose: 'text-rose-300 bg-rose-500/15 border-rose-400/30',
+      slate: 'text-slate-300 bg-slate-500/15 border-slate-400/30'
+    };
+
     function renderDocs() {
       document.getElementById('doc-current-title').textContent = siteConfig.currentDocTitle;
       document.getElementById('doc-current-desc').textContent = siteConfig.currentDocDesc;
@@ -933,6 +1771,20 @@
       document.getElementById('doc-last-title').textContent = siteConfig.lastYearDocTitle;
       document.getElementById('doc-last-desc').textContent = siteConfig.lastYearDocDesc;
       document.getElementById('doc-last-open').href = siteConfig.lastYearDocUrl;
+
+      const grid = document.getElementById('chapter-map-grid');
+      grid.innerHTML = chapterCardsData.map(ch => `
+        <button data-q="${escapeHtml(ch.query)}" onclick="launchQuickAIMode(this.dataset.q)"
+          class="group text-left p-4 rounded-2xl bg-slate-900/70 hover:bg-slate-800/80 border border-slate-800 hover:border-cyan-400/40 transition space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl border flex items-center justify-center ${colorMap[ch.color]}">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ch.icon}</svg>
+            </div>
+            <span class="text-[11px] mono text-slate-500 group-hover:text-cyan-300 transition">CH ${ch.num}</span>
+          </div>
+          <div class="text-xs font-bold text-slate-100 group-hover:text-white leading-snug">${escapeHtml(ch.name)}</div>
+          <div class="text-[10px] text-cyan-400/80">Research in AI Mode ↗</div>
+        </button>`).join('');
     }
 
     // =========================================================
@@ -941,7 +1793,43 @@
     function openAdminView() {
       if (!currentUser || currentUser.role !== 'admin') return;
       showView('admin-view');
+      renderAdminStats();
       switchAdminTab('users');
+    }
+
+    function renderAdminStats() {
+      const totalUsers = users.length;
+      const totalHeadings = users.reduce((s, u) => s + (u.headings || []).length, 0);
+      const doneHeadings = users.reduce((s, u) => s + (u.headings || []).filter(h => h.done).length, 0);
+      const totalChats = users.reduce((s, u) => s + (u.chats || []).length, 0);
+      const totalNotes = users.reduce((s, u) => s + (u.notes || []).length, 0);
+      const pct = totalHeadings ? Math.round((doneHeadings / totalHeadings) * 100) : 0;
+
+      document.getElementById('admin-stats-grid').innerHTML = `
+        <div class="glass rounded-2xl p-4 flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div><div class="text-[11px] uppercase text-slate-400 font-semibold">Team Accounts</div><div class="text-2xl font-bold text-white mono">${totalUsers}</div></div>
+        </div>
+        <div class="glass rounded-2xl p-4 flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </div>
+          <div><div class="text-[11px] uppercase text-slate-400 font-semibold">Headings Done</div><div class="text-2xl font-bold text-white mono">${doneHeadings}/${totalHeadings} <span class="text-xs text-emerald-400">(${pct}%)</span></div></div>
+        </div>
+        <div class="glass rounded-2xl p-4 flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div><div class="text-[11px] uppercase text-slate-400 font-semibold">AI Logs & Notes</div><div class="text-2xl font-bold text-white mono">${totalChats}</div></div>
+        </div>
+        <div class="glass rounded-2xl p-4 flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <div><div class="text-[11px] uppercase text-slate-400 font-semibold">Notepad Tabs</div><div class="text-2xl font-bold text-white mono">${totalNotes}</div></div>
+        </div>`;
     }
 
     function switchAdminTab(tab) {
@@ -955,6 +1843,7 @@
           active ? 'border-indigo-400 text-indigo-300' : 'border-transparent text-slate-400 hover:text-white'
         }`;
       });
+      renderAdminStats();
       if (tab === 'users') renderAdminUsers();
       if (tab === 'monitor') renderMonitor();
       if (tab === 'docs') renderAdminConfigForm();
@@ -971,20 +1860,26 @@
       tbody.innerHTML = users.map(u => {
         const hCount = (u.headings || []).length;
         const hDone = (u.headings || []).filter(h => h.done).length;
+        const pct = hCount ? Math.round((hDone / hCount) * 100) : 0;
         const pw = showDirPasswords ? escapeHtml(u.password) : '••••••';
         const isProtected = u.username === 'eekshith';
         return `
-          <tr class="hover:bg-slate-900/50">
+          <tr class="hover:bg-slate-900/50 transition">
             <td class="px-5 py-3 font-semibold text-white">${escapeHtml(u.displayName)}</td>
             <td class="px-5 py-3 text-cyan-300 mono text-xs">${escapeHtml(u.username)}</td>
             <td class="px-5 py-3 text-slate-300 mono text-xs">${pw}</td>
             <td class="px-5 py-3"><span class="text-[11px] font-bold px-2 py-0.5 rounded-full uppercase ${u.role === 'admin' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-300'}">${u.role}</span></td>
             <td class="px-5 py-3 text-slate-300 text-xs">${escapeHtml(u.chapter || '—')}</td>
-            <td class="px-5 py-3 text-slate-300 text-xs">${hDone}/${hCount}</td>
+            <td class="px-5 py-3">
+              <div class="flex items-center gap-2 min-w-[90px]">
+                <div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400" style="width:${pct}%"></div></div>
+                <span class="text-[11px] mono text-slate-300">${hDone}/${hCount}</span>
+              </div>
+            </td>
             <td class="px-5 py-3 text-right space-x-1.5 whitespace-nowrap">
-              <button onclick="openHeadingsModal('${u.username}')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300">Headings</button>
-              <button onclick="jumpToMonitor('${u.username}')" class="text-xs px-2.5 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200">See Gemini</button>
-              ${isProtected ? '' : `<button onclick="deleteUser('${u.username}')" class="text-xs px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300">Delete</button>`}
+              <button data-u="${escapeHtml(u.username)}" onclick="openHeadingsModal(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 transition">Headings</button>
+              <button data-u="${escapeHtml(u.username)}" onclick="jumpToMonitor(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 transition">See Gemini</button>
+              ${isProtected ? '' : `<button data-u="${escapeHtml(u.username)}" onclick="deleteUser(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">Delete</button>`}
             </td>
           </tr>`;
       }).join('');
@@ -1008,6 +1903,7 @@
       });
       persistAll();
       e.target.reset();
+      renderAdminStats();
       renderAdminUsers();
       showToast(`Added ${displayName}!`);
     }
@@ -1017,6 +1913,7 @@
       if (!confirm(`Delete account "${username}"?`)) return;
       users = users.filter(u => u.username !== username);
       persistAll();
+      renderAdminStats();
       renderAdminUsers();
     }
 
@@ -1030,6 +1927,7 @@
     }
     function closeHeadingsModal() {
       document.getElementById('headings-modal').classList.add('hidden');
+      renderAdminStats();
       renderAdminUsers();
     }
     function renderHeadingsModalList() {
@@ -1061,18 +1959,46 @@
       renderHeadingsModalList();
     }
 
-    // LIVE MONITOR
     function jumpToMonitor(username) {
       mirrorSelectedUsername = username;
+      mirrorActiveTabId = null;
       switchAdminTab('monitor');
     }
+
     function renderMonitor() {
       if (!mirrorSelectedUsername || !getUser(mirrorSelectedUsername)) {
         mirrorSelectedUsername = users[0]?.username || null;
       }
+
+      document.getElementById('monitor-overview-grid').innerHTML = users.map(u => {
+        const hList = u.headings || [];
+        const hDone = hList.filter(h => h.done).length;
+        const pct = hList.length ? Math.round((hDone / hList.length) * 100) : 0;
+        const lastMsg = (u.chats || []).slice(-1)[0];
+        const selected = u.username === mirrorSelectedUsername;
+        return `
+          <button data-u="${escapeHtml(u.username)}" onclick="mirrorSelectedUsername=this.dataset.u; mirrorActiveTabId=null; renderMonitor();"
+            class="text-left glass rounded-2xl p-4 transition border ${selected ? 'border-cyan-400/70 shadow-lg shadow-cyan-500/15' : 'border-slate-800 hover:border-slate-600'}">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-white truncate">${escapeHtml(u.displayName)}</div>
+                <div class="text-[11px] text-cyan-300 truncate">${escapeHtml(u.chapter || u.role)}</div>
+              </div>
+              <div class="relative w-10 h-10 shrink-0">
+                <svg class="w-10 h-10 -rotate-90" viewBox="0 0 40 40">
+                  <circle cx="20" cy="20" r="16" fill="none" stroke="#1e293b" stroke-width="3.5"/>
+                  <circle cx="20" cy="20" r="16" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="100.53" stroke-dashoffset="${(100.53 * (1 - pct / 100)).toFixed(2)}"/>
+                </svg>
+                <span class="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-white mono">${pct}%</span>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-400 truncate">${lastMsg ? `${escapeHtml(lastMsg.role)}: ${escapeHtml(lastMsg.text)}` : 'No Gemini / AI Mode activity yet'}</div>
+          </button>`;
+      }).join('');
+
       const pills = document.getElementById('monitor-student-pills');
       pills.innerHTML = users.map(u => `
-        <button onclick="mirrorSelectedUsername='${u.username}'; mirrorActiveTabId=null; renderMonitor();"
+        <button data-u="${escapeHtml(u.username)}" onclick="mirrorSelectedUsername=this.dataset.u; mirrorActiveTabId=null; renderMonitor();"
           class="px-3 py-1.5 rounded-full text-xs font-semibold transition ${
             u.username === mirrorSelectedUsername ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
           }">${escapeHtml(u.displayName)}</button>
@@ -1086,23 +2012,31 @@
       const cbox = document.getElementById('monitor-chat-box');
       const chats = u.chats || [];
       cbox.innerHTML = chats.length
-        ? chats.map(m => `<div class="p-2.5 rounded-lg ${m.role === 'user' ? 'bg-cyan-500/15 text-cyan-100' : m.role === 'leader' ? 'bg-indigo-500/20 text-indigo-100' : 'bg-slate-900 text-slate-200'} text-xs whitespace-pre-wrap"><strong class="uppercase text-[10px] opacity-70">${m.role}:</strong> ${escapeHtml(m.text)}</div>`).join('')
-        : `<div class="text-xs text-slate-500">No Gemini chat messages yet.</div>`;
+        ? chats.map(m => {
+            const cls = m.role === 'user' ? 'bg-cyan-500/15 border border-cyan-500/25 text-cyan-100'
+              : m.role === 'aimode' ? 'bg-sky-500/15 border border-sky-400/30 text-sky-100'
+              : m.role === 'leader' ? 'bg-indigo-500/20 border border-indigo-500/35 text-indigo-100'
+              : 'bg-slate-900 border border-slate-800 text-slate-200';
+            return `<div class="p-2.5 rounded-lg ${cls} text-xs whitespace-pre-wrap"><strong class="uppercase text-[10px] opacity-75 block mb-0.5">${escapeHtml(m.role)}</strong>${escapeHtml(m.text)}</div>`;
+          }).join('')
+        : `<div class="text-xs text-slate-500 text-center py-8">No Gemini or AI Mode messages yet.</div>`;
 
       ensureUserNotes(u);
       if (!mirrorActiveTabId || !u.notes.some(n => n.id === mirrorActiveTabId)) {
         mirrorActiveTabId = u.notes[0].id;
       }
       document.getElementById('monitor-np-tabs').innerHTML = u.notes.map(n => `
-        <button onclick="mirrorActiveTabId='${n.id}'; renderMonitor();"
-          class="px-2 py-0.5 rounded text-[10px] ${n.id === mirrorActiveTabId ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400'}">${escapeHtml(n.title)}</button>
+        <button data-t="${escapeHtml(n.id)}" onclick="mirrorActiveTabId=this.dataset.t; renderMonitor();"
+          class="px-2 py-0.5 rounded text-[10px] whitespace-nowrap ${n.id === mirrorActiveTabId ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'}">${escapeHtml(n.title)}</button>
       `).join('');
       const activeNote = u.notes.find(n => n.id === mirrorActiveTabId);
       document.getElementById('monitor-np-content').textContent = activeNote?.content || '(Empty note)';
 
       const hList = u.headings || [];
       const hDone = hList.filter(h => h.done).length;
-      document.getElementById('monitor-headings-summary').textContent = `Headings completed: ${hDone} / ${hList.length}`;
+      const pct = hList.length ? Math.round((hDone / hList.length) * 100) : 0;
+      document.getElementById('monitor-headings-summary').textContent = `Headings completed: ${hDone} / ${hList.length} (${pct}%)`;
+      document.getElementById('monitor-headings-bar').style.width = `${pct}%`;
     }
 
     function sendLeaderFeedback(e) {
@@ -1114,6 +2048,7 @@
       u.chats.push({ role: 'leader', text: input.value.trim(), ts: Date.now() });
       input.value = '';
       persistAll();
+      renderAdminStats();
       renderMonitor();
       showToast(`Sent note to ${u.displayName}!`);
     }
@@ -1132,6 +2067,7 @@
       if (!u || !confirm(`Clear chat history for ${u.displayName}?`)) return;
       u.chats = [];
       persistAll();
+      renderAdminStats();
       renderMonitor();
     }
 
@@ -1153,10 +2089,6 @@
       siteConfig.lastYearDocDesc = document.getElementById('cfg-last-desc').value.trim();
       persistAll();
       showToast('Project document links updated!');
-    }
-
-    function escapeHtml(s) {
-      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
     // =========================================================
