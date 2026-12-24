@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nava Dharani — NSS Space Settlement Mission Control</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
     :root {
       --bg: #050913;
@@ -107,6 +115,7 @@
     }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
     .dot.ok { background: var(--ok); }
+    .dot.err { background: var(--danger); }
 
     button, .btn {
       cursor: pointer;
@@ -238,7 +247,7 @@
       margin-top: 12px;
     }
 
-    /* Schedule */
+    /* Schedule & Assignments */
     .progress-bar {
       width: 100%;
       height: 10px;
@@ -271,10 +280,23 @@
       border-radius: 999px;
       text-transform: uppercase;
     }
-    .st-Done { background: rgba(52, 211, 153, 0.16); color: var(--ok); }
-    .st-In\ Progress { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
-    .st-Review { background: rgba(251, 191, 36, 0.16); color: var(--warn); }
-    .st-Not\ Started { background: rgba(148, 163, 184, 0.16); color: var(--muted); }
+    .st-done { background: rgba(52, 211, 153, 0.16); color: var(--ok); }
+    .st-in-progress { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
+    .st-review { background: rgba(251, 191, 36, 0.16); color: var(--warn); }
+    .st-not-started { background: rgba(148, 163, 184, 0.16); color: var(--muted); }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: var(--text);
+      margin: 3px 4px 3px 0;
+    }
 
     /* Chat Layout */
     .chat-layout {
@@ -305,7 +327,7 @@
       border: 1px solid rgba(148, 163, 184, 0.14);
     }
     .msg-meta { font-size: 11px; color: var(--accent); margin-bottom: 4px; }
-    .msg-body { font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; }
+    .msg-body { font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
 
     /* Fullscreen AI */
     .ai-fullscreen {
@@ -320,7 +342,7 @@
     }
     .ai-fullscreen.open { display: flex; }
 
-    /* Modal / Forms */
+    /* Forms */
     input, select, textarea {
       width: 100%;
       padding: 9px 11px;
@@ -365,7 +387,7 @@
         </div>
       </div>
       <div class="header-actions">
-        <span class="pill"><span id="sync-dot" class="dot"></span><span id="sync-label">Local Cache</span></span>
+        <span class="pill"><span id="sync-dot" class="dot"></span><span id="sync-label">Connecting...</span></span>
         <span class="pill" id="user-pill">Guest</span>
         <button id="btn-login-toggle" class="primary">Sign In</button>
         <button id="btn-logout" class="danger hidden">Sign Out</button>
@@ -376,7 +398,7 @@
       <button class="active-tab" data-tab="overview">Overview &amp; 3D</button>
       <button data-tab="recordings">Videos &amp; Headings</button>
       <button data-tab="library">PDF Books</button>
-      <button data-tab="schedule">Schedule</button>
+      <button data-tab="schedule">Schedule &amp; Assignments</button>
       <button data-tab="chat">Team Chat</button>
       <button data-tab="ai">AI &amp; ChatGPT</button>
       <button data-tab="admin" id="nav-admin" class="hidden">Admin Panel</button>
@@ -386,7 +408,7 @@
       <!-- Login Bar -->
       <section class="card hidden" id="login-card" style="margin-bottom:16px;">
         <h2>Team Sign In</h2>
-        <p class="muted" style="margin-bottom:10px;">Select your member/admin account and enter your passcode (default demo passcode: <code>nava2026</code>).</p>
+        <p class="muted" style="margin-bottom:10px;">Select your member/admin account and enter the portal passcode (default: <code>nava2026</code>).</p>
         <div class="form-row">
           <select id="login-name"></select>
           <input id="login-pass" type="password" placeholder="Passcode" />
@@ -406,7 +428,7 @@
         <div class="grid-2">
           <div class="card">
             <h2>Nava Dharani 3D Viewer (<code>./model.glb</code>)</h2>
-            <p class="muted" style="margin-bottom:10px;">Drag to orbit, scroll to zoom. Automatically falls back to a procedural station preview if <code>model.glb</code> is not yet in the repo root.</p>
+            <p class="muted" style="margin-bottom:10px;">Drag to orbit, scroll to zoom. Automatically falls back to a procedural preview if <code>model.glb</code> is not in the repo root.</p>
             <div class="viewer-box">
               <div id="model-viewer-wrap"></div>
               <div class="viewer-hud">
@@ -450,14 +472,14 @@
         <div class="grid-3" id="pdf-cards" style="margin-bottom:16px;"></div>
         <div class="card">
           <h2>Embedded Preview — Book 1 (35.4 MB)</h2>
-          <p class="muted">Google Drive's embedded preview works best on Book 1. If your browser blocks it, use the <strong>Open / Download in Drive</strong> button on the card above.</p>
+          <p class="muted">Google Drive's embedded preview is enabled for Book 1. If your browser blocks it, use the <strong>Open / Download in Drive</strong> button above. Books 2 (108 MB) and 3 (312 MB) are download-only cards to avoid preview size errors.</p>
           <iframe class="pdf-frame" src="https://drive.google.com/file/d/1peFud2SoT9XrcIZfJVVBWdY9B1hMFa1s/preview" allow="autoplay"></iframe>
         </div>
       </section>
 
-      <!-- TAB 4: SCHEDULE -->
+      <!-- TAB 4: SCHEDULE & ASSIGNMENTS -->
       <section id="tab-schedule" class="tab-panel hidden">
-        <div class="card">
+        <div class="card" style="margin-bottom:16px;">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
             <div>
               <h2>Project Schedule &amp; Milestones</h2>
@@ -470,6 +492,12 @@
           </div>
           <div class="progress-bar"><div class="progress-fill" id="schedule-bar" style="width:0%;"></div></div>
           <div id="schedule-list"></div>
+        </div>
+
+        <div class="card">
+          <h2>Chapter Subheading Assignments</h2>
+          <p class="muted" style="margin-bottom:12px;">Live list of assigned subheadings synced from Firestore (admins can add more in the Admin Panel).</p>
+          <div class="grid-3" id="assignments-grid"></div>
         </div>
       </section>
 
@@ -524,7 +552,7 @@
           </div>
 
           <div class="card">
-            <h2>Add Schedule Milestone &amp; Role Sync</h2>
+            <h2>Add Schedule Milestone &amp; Passcode Sync</h2>
             <div class="form-row">
               <input id="ms-title" type="text" placeholder="Milestone title" />
               <input id="ms-owner" type="text" placeholder="Owner (e.g. Everyone or R. Venkat)" />
@@ -565,9 +593,9 @@
 
   <!-- Three.js for ./model.glb background & viewer -->
   <script type="module">
-    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
-    import { OrbitControls } from 'https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-    import { GLTFLoader } from 'https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     const statusEl = document.getElementById('model-status');
     const wrap = document.getElementById('model-viewer-wrap');
@@ -590,12 +618,13 @@
     }
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(45, (wrap.clientWidth || 600) / (wrap.clientHeight || 410), 0.1, 100);
     const defaultCamPos = new THREE.Vector3(0, 2.4, 8.2);
     camera.position.copy(defaultCamPos);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(wrap.clientWidth || 600, wrap.clientHeight || 410);
     wrap.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -615,6 +644,11 @@
       (gltf) => {
         scene.remove(station);
         station = gltf.scene;
+        const box = new THREE.Box3().setFromObject(station);
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3()).length() || 1;
+        station.position.sub(center);
+        station.scale.setScalar(4.8 / size);
         scene.add(station);
         statusEl.textContent = 'Loaded ./model.glb from repository';
       },
@@ -629,6 +663,7 @@
     const bgCam = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
     bgCam.position.set(0, 1.5, 9);
     const bgRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    bgRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     bgRenderer.setSize(window.innerWidth, window.innerHeight);
     bgWrap.appendChild(bgRenderer.domElement);
     bgScene.add(new THREE.AmbientLight(0x38bdf8, 1.2));
@@ -641,7 +676,7 @@
       controls.update();
     });
 
-    window.addEventListener('resize', () => {
+    function resizeViewers() {
       if (wrap.clientWidth && wrap.clientHeight) {
         camera.aspect = wrap.clientWidth / wrap.clientHeight;
         camera.updateProjectionMatrix();
@@ -650,7 +685,9 @@
       bgCam.aspect = window.innerWidth / window.innerHeight;
       bgCam.updateProjectionMatrix();
       bgRenderer.setSize(window.innerWidth, window.innerHeight);
-    });
+    }
+    window.addEventListener('resize', resizeViewers);
+    window._resize3D = resizeViewers;
 
     function animate() {
       requestAnimationFrame(animate);
@@ -663,10 +700,17 @@
     animate();
   </script>
 
-  <!-- Portal Logic + Optional Firebase Firestore Sync -->
+  <!-- Portal Logic + Live Firebase Firestore Sync -->
   <script type="module">
-    // Optional: Paste your Firebase SDK config for nava-dharani-portal below to enable live cloud sync.
-    const FIREBASE_CONFIG = null;
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCa3F2I87Lz7ccRTz74Q_2nqp9SnzvJgfA",
+      authDomain: "nava-dharani-portal.firebaseapp.com",
+      projectId: "nava-dharani-portal",
+      storageBucket: "nava-dharani-portal.firebasestorage.app",
+      messagingSenderId: "432437606514",
+      appId: "1:432437606514:web:4584d85d8589a4ec41aaeb",
+      measurementId: "G-NZBHSCQYZ0"
+    };
 
     const STORAGE_KEY = 'nava_dharani_portal_v1';
 
@@ -765,6 +809,19 @@
     let activeChannel = 'everyone';
     let scheduleFilter = 'all';
 
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function statusSlug(status) {
+      return 'st-' + String(status || 'Not Started').toLowerCase().replace(/\s+/g, '-');
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -773,6 +830,7 @@
         return structuredClone(defaultState);
       }
     }
+
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
@@ -784,33 +842,56 @@
       setTimeout(() => el.classList.remove('show'), 2200);
     }
 
-    // Firestore optional boot
     async function initFirestore() {
       if (!FIREBASE_CONFIG) return;
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-label');
       try {
         const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
         const { getFirestore, doc, onSnapshot, setDoc } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
         const app = initializeApp(FIREBASE_CONFIG);
         const db = getFirestore(app);
         const ref = doc(db, 'nava-dharani-portal', 'state');
-        document.getElementById('sync-dot').classList.add('ok');
-        document.getElementById('sync-label').textContent = 'Firestore Live';
-        onSnapshot(ref, (snap) => {
-          if (snap.exists()) {
-            const remote = snap.data();
-            state = { ...state, ...remote, currentUser: state.currentUser };
-            saveState();
-            renderAll();
-          }
-        });
+
         window._pushFirestore = () => setDoc(ref, {
           passcode: state.passcode,
           assignments: state.assignments,
           milestones: state.milestones,
           messages: state.messages
-        }, { merge: true });
-      } catch {
-        document.getElementById('sync-label').textContent = 'Local Fallback';
+        }, { merge: true }).catch((err) => {
+          console.error('Firestore write failed:', err);
+          dot.classList.remove('ok');
+          dot.classList.add('err');
+          label.textContent = 'Write Blocked';
+          toast('Sync blocked — check Firestore Rules');
+        });
+
+        onSnapshot(
+          ref,
+          (snap) => {
+            dot.classList.remove('err');
+            dot.classList.add('ok');
+            label.textContent = 'Firestore Live';
+            if (snap.exists()) {
+              const remote = snap.data();
+              state = { ...state, ...remote, currentUser: state.currentUser };
+              saveState();
+              renderAll();
+            } else {
+              window._pushFirestore();
+            }
+          },
+          (err) => {
+            console.error('Firestore read failed:', err);
+            dot.classList.remove('ok');
+            dot.classList.add('err');
+            label.textContent = 'Rules Blocked';
+            toast('Firestore Rules blocked access');
+          }
+        );
+      } catch (err) {
+        console.error(err);
+        label.textContent = 'Local Fallback';
       }
     }
 
@@ -827,6 +908,7 @@
         btn.classList.add('active-tab');
         document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
         document.getElementById(`tab-${tab}`).classList.remove('hidden');
+        if (tab === 'overview' && window._resize3D) window._resize3D();
       });
     });
 
@@ -848,14 +930,14 @@
       state.currentUser = member;
       loginCard.classList.add('hidden');
       document.getElementById('login-pass').value = '';
-      syncAll();
-      renderAuth();
+      saveState();
+      renderAll();
       toast(`Signed in as ${member.name}`);
     });
     document.getElementById('btn-logout').addEventListener('click', () => {
       state.currentUser = null;
-      syncAll();
-      renderAuth();
+      saveState();
+      renderAll();
     });
 
     function renderAuth() {
@@ -873,7 +955,7 @@
       ZONES.forEach((z, i) => {
         const div = document.createElement('div');
         div.className = 'zone-item' + (i === 0 ? ' selected' : '');
-        div.innerHTML = `<strong>${i + 1}. ${z.name}</strong><span>[${z.tag}]</span><p>${z.desc}</p>`;
+        div.innerHTML = `<strong>${i + 1}. ${escapeHtml(z.name)}</strong><span>[${escapeHtml(z.tag)}]</span><p>${escapeHtml(z.desc)}</p>`;
         div.onclick = () => {
           document.querySelectorAll('.zone-item').forEach((el) => el.classList.remove('selected'));
           div.classList.add('selected');
@@ -890,7 +972,7 @@
       RECORDINGS.forEach((r) => {
         const c = document.createElement('div');
         c.className = 'card';
-        c.innerHTML = `<h3>${r.title}</h3><p class="muted" style="margin-bottom:10px;">${r.summary}</p><ul style="padding-left:18px;font-size:12.5px;color:#cbd5e1;line-height:1.6;">${r.headings.map((h) => `<li>${h}</li>`).join('')}</ul>`;
+        c.innerHTML = `<h3>${escapeHtml(r.title)}</h3><p class="muted" style="margin-bottom:10px;">${escapeHtml(r.summary)}</p><ul style="padding-left:18px;font-size:12.5px;color:#cbd5e1;line-height:1.6;">${r.headings.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}</ul>`;
         grid.appendChild(c);
       });
     }
@@ -909,12 +991,12 @@
       PDF_BOOKS.forEach((b, i) => {
         const c = document.createElement('div');
         c.className = 'card';
-        c.innerHTML = `<h3>Book ${i + 1}</h3><p style="font-size:13.5px;margin-bottom:6px;">${b.title}</p><p class="muted" style="margin-bottom:12px;">${b.size}</p><a class="btn primary" href="${b.url}" target="_blank" rel="noopener">Open / Download in Drive ↗</a>`;
+        c.innerHTML = `<h3>Book ${i + 1}</h3><p style="font-size:13.5px;margin-bottom:6px;word-break:break-word;">${escapeHtml(b.title)}</p><p class="muted" style="margin-bottom:12px;">${escapeHtml(b.size)}</p><a class="btn primary" href="${b.url}" target="_blank" rel="noopener">Open / Download in Drive ↗</a>`;
         wrap.appendChild(c);
       });
     }
 
-    // Schedule
+    // Schedule & Assignments
     document.getElementById('btn-filter-all').onclick = () => {
       scheduleFilter = 'all';
       document.getElementById('btn-filter-all').classList.add('active-tab');
@@ -946,10 +1028,10 @@
         row.className = 'milestone';
         const isAdmin = state.currentUser?.role === 'admin';
         row.innerHTML = `
-          <div><strong>${m.title}</strong><div class="muted">Owner: ${m.owner}</div></div>
+          <div><strong>${escapeHtml(m.title)}</strong><div class="muted">Owner: ${escapeHtml(m.owner)}</div></div>
           <div style="display:flex;align-items:center;gap:8px;">
-            <span class="badge-status st-${m.status}">${m.status}</span>
-            ${isAdmin ? `<select data-ms="${m.id}" style="width:auto;">
+            <span class="badge-status ${statusSlug(m.status)}">${escapeHtml(m.status)}</span>
+            ${isAdmin ? `<select data-ms="${escapeHtml(m.id)}" style="width:auto;">
               ${['Not Started', 'In Progress', 'Review', 'Done'].map((s) => `<option ${m.status === s ? 'selected' : ''}>${s}</option>`).join('')}
             </select>` : ''}
           </div>
@@ -963,6 +1045,20 @@
           };
         }
         list.appendChild(row);
+      });
+
+      const assignGrid = document.getElementById('assignments-grid');
+      assignGrid.innerHTML = '';
+      MEMBERS.filter((m) => m.role === 'member').forEach((m) => {
+        const subs = state.assignments[m.name] || [];
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.padding = '14px';
+        card.innerHTML = `
+          <h3>${escapeHtml(m.name)}</h3>
+          <div>${subs.length ? subs.map((s) => `<span class="tag-chip">${escapeHtml(s)}</span>`).join('') : '<span class="muted">No subheadings yet</span>'}</div>
+        `;
+        assignGrid.appendChild(card);
       });
     }
 
@@ -985,7 +1081,7 @@
         const key = dmKey(me, m.name);
         const btn = document.createElement('button');
         btn.className = 'channel-btn' + (activeChannel === key ? ' active-tab' : '');
-        btn.innerHTML = `<span>@ ${m.name}</span><span style="font-size:11px;color:var(--muted);">DM</span>`;
+        btn.innerHTML = `<span>@ ${escapeHtml(m.name)}</span><span style="font-size:11px;color:var(--muted);">DM</span>`;
         btn.onclick = () => { activeChannel = key; renderChat(); };
         wrap.appendChild(btn);
       });
@@ -994,11 +1090,11 @@
     function renderChat() {
       renderChannels();
       document.getElementById('active-channel-title').textContent =
-        activeChannel === 'everyone' ? '# Everyone (Team Chat)' : activeChannel.replace('dm_', 'Direct Message: ');
+        activeChannel === 'everyone' ? '# Everyone (Team Chat)' : activeChannel.replace('dm_', 'Direct Message: ').replace('__', ' ↔ ');
       const box = document.getElementById('chat-messages');
       const msgs = state.messages[activeChannel] || [];
       box.innerHTML = msgs.length
-        ? msgs.map((m) => `<div class="msg"><div class="msg-meta">${m.sender} • ${m.time}</div><div class="msg-body">${m.text}</div></div>`).join('')
+        ? msgs.map((m) => `<div class="msg"><div class="msg-meta">${escapeHtml(m.sender)} • ${escapeHtml(m.time)}</div><div class="msg-body">${escapeHtml(m.text)}</div></div>`).join('')
         : '<p class="muted">No messages in this thread yet. Say hello!</p>';
       box.scrollTop = box.scrollHeight;
     }
@@ -1025,11 +1121,16 @@
       { sender: 'Mission AI', text: 'Ready. Ask about Nava Dharani zones, Chapter 1–7 subheadings, or NSS formatting.' }
     ];
     function renderAI() {
-      const html = aiHistory.map((m) => `<div class="msg"><div class="msg-meta">${m.sender}</div><div class="msg-body">${m.text}</div></div>`).join('');
-      document.getElementById('ai-inline-log').innerHTML = html;
-      document.getElementById('ai-fs-log').innerHTML = html;
+      const html = aiHistory.map((m) => `<div class="msg"><div class="msg-meta">${escapeHtml(m.sender)}</div><div class="msg-body">${escapeHtml(m.text)}</div></div>`).join('');
+      const inlineLog = document.getElementById('ai-inline-log');
+      const fsLog = document.getElementById('ai-fs-log');
+      inlineLog.innerHTML = html;
+      fsLog.innerHTML = html;
+      inlineLog.scrollTop = inlineLog.scrollHeight;
+      fsLog.scrollTop = fsLog.scrollHeight;
     }
     function handleAIQuery(text) {
+      if (!text) return;
       aiHistory.push({ sender: state.currentUser?.name || 'You', text });
       const lower = text.toLowerCase();
       let reply = 'Focus on clear subheadings, symmetry/gravity justification, and verifiable dimensions. For deep rewrites, use the Open ChatGPT ↗ button.';
@@ -1037,6 +1138,10 @@
         reply = 'Nava Dharani has 13 zones: Tromer, Tara Transit, Yuthi Dhalam, Beacon, Prana Mandala, Kalpogam, Asteroid Treasure Hunt, Annapurna, Yantra Yukthi, Atrium, Astraea Hub, Helm, and Apex.';
       } else if (lower.includes('pdf') || lower.includes('book')) {
         reply = 'Book 1 (35.4 MB) supports Drive /preview embed; Book 2 (~108 MB) and Book 3 (~312 MB) use direct Open / Download cards in the PDF Books tab.';
+      } else if (lower.includes('material')) {
+        reply = 'Justify materials using lightweight, high strength, radiation/temperature resistance, durability, and recyclability (e.g., carbon nanotubes, graphene, silicon carbide, titanium carbide, tungsten, aluminum).';
+      } else if (lower.includes('location') || lower.includes('orbit') || lower.includes('lagrange')) {
+        reply = 'Compare LEO, MEO, GEO, and Lagrange points—L4/L5 are favored for stability and lower radiation/debris exposure.';
       }
       aiHistory.push({ sender: 'Mission AI', text: reply });
       renderAI();
@@ -1083,6 +1188,7 @@
       state.assignments[member].push(val);
       document.getElementById('admin-subheading-input').value = '';
       syncAll();
+      renderSchedule();
       toast(`Assigned "${val}" to ${member}`);
     };
 
