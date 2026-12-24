@@ -1275,6 +1275,27 @@
     </div>
   </div>
 
+  <!-- MODAL: CHANGE USER PASSWORD (Admin Control Panel) -->
+  <div id="password-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm glass rounded-2xl p-6 space-y-4 anim-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 id="password-modal-title" class="text-base font-bold text-white">Change Password</h3>
+        <button onclick="closePasswordModal()" class="text-slate-400 hover:text-white text-xl leading-none px-1">×</button>
+      </div>
+      <form onsubmit="submitChangePassword(event)" class="space-y-4">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">New Password</label>
+          <input id="change-password-input" type="text" required placeholder="Enter new password..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm mono focus:border-cyan-400 focus:outline-none" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closePasswordModal()" class="text-xs px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancel</button>
+          <button type="submit" class="text-xs px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     // =========================================================
     // ULTRA GRAPHICS 3D WEBGL ENGINE (THREE.JS) + 2D FALLBACK
@@ -1891,6 +1912,7 @@
     let isChatLoading = false;
     let confirmCallback = null;
     let renameTargetTabId = null;
+    let passwordModalUsername = null;
 
     function persistAll() {
       try {
@@ -2708,6 +2730,7 @@
             '</div>' +
           '</td>' +
           '<td class="px-5 py-3 text-right space-x-1.5 whitespace-nowrap">' +
+            '<button data-u="' + escapeHtml(u.username) + '" onclick="openPasswordModal(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 transition">Password</button>' +
             '<button data-u="' + escapeHtml(u.username) + '" onclick="openHeadingsModal(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 transition">Headings</button>' +
             '<button data-u="' + escapeHtml(u.username) + '" onclick="jumpToMonitor(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 transition">See Gemini</button>' +
             (isProtected ? '' : '<button data-u="' + escapeHtml(u.username) + '" onclick="deleteUser(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">Delete</button>') +
@@ -2835,6 +2858,36 @@
       u.headings.splice(idx, 1);
       persistAll();
       renderHeadingsModalList();
+    }
+
+    // CHANGE PASSWORD MODAL
+    function openPasswordModal(username) {
+      passwordModalUsername = username;
+      const u = getUser(username);
+      if (!u) return;
+      document.getElementById('password-modal-title').textContent = 'Change Password — ' + u.displayName;
+      const inp = document.getElementById('change-password-input');
+      inp.value = u.password || '';
+      document.getElementById('password-modal').classList.remove('hidden');
+      setTimeout(function () { inp.focus(); inp.select(); }, 30);
+    }
+    function closePasswordModal() {
+      passwordModalUsername = null;
+      document.getElementById('password-modal').classList.add('hidden');
+    }
+    function submitChangePassword(e) {
+      e.preventDefault();
+      const u = getUser(passwordModalUsername);
+      const newPw = document.getElementById('change-password-input').value;
+      if (!u || !newPw) return;
+      u.password = newPw;
+      persistAll();
+      if (currentUser && currentUser.username === u.username) {
+        currentUser.password = newPw;
+      }
+      closePasswordModal();
+      renderAdminUsers();
+      showToast('Password updated for ' + u.displayName + '!');
     }
 
     // LIVE MONITOR
