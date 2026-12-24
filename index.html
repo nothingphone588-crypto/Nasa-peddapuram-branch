@@ -3,162 +3,1122 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nava Dharani Portal — Updating</title>
+  <title>Nava Dharani — NSS Space Settlement Mission Control</title>
   <style>
     :root {
-      --bg: #070b14;
-      --card: rgba(15, 23, 42, 0.78);
-      --border: rgba(148, 163, 184, 0.22);
-      --text: #f8fafc;
+      --bg: #050913;
+      --panel: rgba(13, 21, 38, 0.86);
+      --panel-2: rgba(8, 13, 26, 0.92);
+      --border: rgba(125, 211, 252, 0.18);
+      --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-2: #818cf8;
       --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --radius: 14px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      min-height: 100vh;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
       color: var(--text);
-      background:
-        radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.16), transparent 45%),
-        radial-gradient(circle at 80% 75%, rgba(129, 140, 248, 0.16), transparent 45%),
-        var(--bg);
-      display: grid;
-      place-items: center;
-      padding: 24px;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
 
-    .card {
-      width: 100%;
-      max-width: 640px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 32px;
-      backdrop-filter: blur(14px);
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    /* Background 3D Canvas */
+    #bg-canvas-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.42;
     }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 6px 12px;
-      border-radius: 999px;
-      margin-bottom: 18px;
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent);
-      animation: pulse 1.6s infinite ease-in-out;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 0.35; transform: scale(0.9); }
-      50% { opacity: 1; transform: scale(1.2); }
-    }
-
-    h1 {
-      font-size: clamp(26px, 4vw, 36px);
-      line-height: 1.15;
-      margin-bottom: 12px;
-    }
-
-    p {
-      color: var(--muted);
-      line-height: 1.6;
-      font-size: 15px;
-      margin-bottom: 22px;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-      margin-bottom: 24px;
-    }
-
-    .item {
-      background: rgba(2, 6, 23, 0.55);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      font-size: 13.5px;
-    }
-
-    .item strong {
+    #bg-canvas-wrap canvas {
+      width: 100% !important;
+      height: 100% !important;
       display: block;
-      color: var(--text);
-      margin-bottom: 4px;
     }
 
-    .item span {
-      color: var(--muted);
+    /* App Shell */
+    .app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
-    .footer {
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-      font-size: 13px;
-      color: var(--muted);
+      padding: 12px 20px;
+      background: rgba(5, 9, 19, 0.85);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
     }
 
-    .status {
-      color: var(--ok);
-      font-weight: 600;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #050913;
+      font-size: 15px;
+    }
+    .brand h1 { font-size: 17px; letter-spacing: 0.03em; }
+    .brand p { font-size: 12px; color: var(--muted); }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+    .dot.ok { background: var(--ok); }
+
+    button, .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s ease;
+    }
+    button:hover, .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    button.primary, .btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #04101d;
+      border: none;
+    }
+    button.danger { border-color: rgba(248, 113, 113, 0.45); color: var(--danger); }
+    button.active-tab {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    nav.tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 20px;
+      overflow-x: auto;
+      background: rgba(8, 13, 26, 0.72);
+      border-bottom: 1px solid var(--border);
+    }
+
+    main {
+      flex: 1;
+      padding: 20px;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      backdrop-filter: blur(12px);
+    }
+    .card h2 { font-size: 16px; margin-bottom: 8px; }
+    .card h3 { font-size: 14px; margin-bottom: 6px; color: var(--accent); }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .kpi .val { font-size: 24px; font-weight: 800; color: var(--accent); }
+    .kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* 3D Viewer Box */
+    .viewer-box {
+      position: relative;
+      height: 410px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #030711;
+    }
+    #model-viewer-wrap { width: 100%; height: 100%; }
+    .viewer-hud {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(5, 9, 19, 0.78);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    /* Zones */
+    .zone-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .zone-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      cursor: pointer;
+    }
+    .zone-item:hover, .zone-item.selected { border-color: var(--accent); }
+    .zone-item strong { display: block; font-size: 13.5px; }
+    .zone-item span { font-size: 11.5px; color: var(--accent); }
+    .zone-item p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* PDF Embed */
+    iframe.pdf-frame {
+      width: 100%;
+      height: 460px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #0b1120;
+      margin-top: 12px;
+    }
+
+    /* Schedule */
+    .progress-bar {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+      margin: 10px 0 16px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
+      transition: width 0.25s ease;
+    }
+    .milestone {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .badge-status {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .st-Done { background: rgba(52, 211, 153, 0.16); color: var(--ok); }
+    .st-In\ Progress { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
+    .st-Review { background: rgba(251, 191, 36, 0.16); color: var(--warn); }
+    .st-Not\ Started { background: rgba(148, 163, 184, 0.16); color: var(--muted); }
+
+    /* Chat Layout */
+    .chat-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 14px;
+      min-height: 520px;
+    }
+    @media (max-width: 780px) { .chat-layout { grid-template-columns: 1fr; } }
+    .channel-list { display: flex; flex-direction: column; gap: 6px; }
+    .channel-btn { justify-content: space-between; width: 100%; text-align: left; }
+    .chat-messages {
+      height: 390px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .msg-meta { font-size: 11px; color: var(--accent); margin-bottom: 4px; }
+    .msg-body { font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; }
+
+    /* Fullscreen AI */
+    .ai-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: #050913;
+      display: none;
+      flex-direction: column;
+      padding: 18px;
+      gap: 12px;
+    }
+    .ai-fullscreen.open { display: flex; }
+
+    /* Modal / Forms */
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.85);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 90;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: 0.2s ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
-  <main class="card">
-    <div class="badge"><span class="dot"></span> Maintenance in Progress</div>
-    <h1>Nava Dharani Portal is being updated</h1>
-    <p>
-      We are upgrading the NSS Space Settlement Project workspace (Narayana Group, Peddapuram)
-      to cloud sync so all team members, chapters, notes, and schedules stay aligned across devices.
-    </p>
+  <div id="bg-canvas-wrap"></div>
 
-    <div class="grid">
-      <div class="item">
-        <strong>Cloud Database</strong>
-        <span>Connecting Firestore for global accounts, roles &amp; notes</span>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-badge">ND</div>
+        <div>
+          <h1>NAVA DHARANI — MISSION CONTROL</h1>
+          <p>NSS Space Settlement Project 2026–2027 • Narayana Group, Peddapuram</p>
+        </div>
       </div>
-      <div class="item">
-        <strong>3D &amp; Structure View</strong>
-        <span>Preparing interactive model.glb &amp; zone guide</span>
+      <div class="header-actions">
+        <span class="pill"><span id="sync-dot" class="dot"></span><span id="sync-label">Local Cache</span></span>
+        <span class="pill" id="user-pill">Guest</span>
+        <button id="btn-login-toggle" class="primary">Sign In</button>
+        <button id="btn-logout" class="danger hidden">Sign Out</button>
       </div>
-      <div class="item">
-        <strong>AI &amp; Team Chat</strong>
-        <span>Adding full-screen AI views &amp; group/direct messaging</span>
-      </div>
-      <div class="item">
-        <strong>Classes &amp; Schedule</strong>
-        <span>Organizing recordings, subheading guides &amp; timeline</span>
-      </div>
-    </div>
+    </header>
 
-    <div class="footer">
-      <span>Chapters 1–7 Team Workspace</span>
-      <span class="status">Check back shortly</span>
+    <nav class="tabs" id="nav-tabs">
+      <button class="active-tab" data-tab="overview">Overview &amp; 3D</button>
+      <button data-tab="recordings">Videos &amp; Headings</button>
+      <button data-tab="library">PDF Books</button>
+      <button data-tab="schedule">Schedule</button>
+      <button data-tab="chat">Team Chat</button>
+      <button data-tab="ai">AI &amp; ChatGPT</button>
+      <button data-tab="admin" id="nav-admin" class="hidden">Admin Panel</button>
+    </nav>
+
+    <main>
+      <!-- Login Bar -->
+      <section class="card hidden" id="login-card" style="margin-bottom:16px;">
+        <h2>Team Sign In</h2>
+        <p class="muted" style="margin-bottom:10px;">Select your member/admin account and enter your passcode (default demo passcode: <code>nava2026</code>).</p>
+        <div class="form-row">
+          <select id="login-name"></select>
+          <input id="login-pass" type="password" placeholder="Passcode" />
+          <button id="login-submit" class="primary">Enter Portal</button>
+        </div>
+      </section>
+
+      <!-- TAB 1: OVERVIEW & 3D -->
+      <section id="tab-overview" class="tab-panel">
+        <div class="kpi-row">
+          <div class="kpi"><div class="val">13</div><div class="lbl">Station Zones</div></div>
+          <div class="kpi"><div class="val">3</div><div class="lbl">Mapped Recordings</div></div>
+          <div class="kpi"><div class="val">3</div><div class="lbl">PDF Guides</div></div>
+          <div class="kpi"><div class="val" id="kpi-progress">0%</div><div class="lbl">Schedule Completion</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>Nava Dharani 3D Viewer (<code>./model.glb</code>)</h2>
+            <p class="muted" style="margin-bottom:10px;">Drag to orbit, scroll to zoom. Automatically falls back to a procedural station preview if <code>model.glb</code> is not yet in the repo root.</p>
+            <div class="viewer-box">
+              <div id="model-viewer-wrap"></div>
+              <div class="viewer-hud">
+                <span id="model-status">Loading ./model.glb...</span>
+                <button id="btn-reset-cam">Reset View</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Structure Explanation (13 Zones)</h2>
+            <p class="muted" id="selected-zone-detail">Click any zone below to inspect its role and chapter mapping.</p>
+            <div class="zone-list" id="zone-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: VIDEOS & SIDE HEADINGS -->
+      <section id="tab-recordings" class="tab-panel hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <h2>ChatGPT Lesson Prompt Helper</h2>
+          <p class="muted" style="margin-bottom:10px;">Copy a structured prompt for ChatGPT or launch it directly in a new tab.</p>
+          <div class="form-row">
+            <select id="prompt-chapter">
+              <option value="Chapter 1 — Introduction (1.1–1.4)">Chapter 1 — Introduction (1.1–1.4)</option>
+              <option value="Chapter 2 — Structural Engineering (2.1–2.8)">Chapter 2 — Structural Engineering (2.1–2.8)</option>
+              <option value="Chapter 3 & 5 — Human Life Support & Society">Chapter 3 &amp; 5 — Human Life Support &amp; Society</option>
+              <option value="Chapter 4 — Operations & Automation">Chapter 4 — Operations &amp; Automation</option>
+              <option value="Chapter 6 — Trade & Business">Chapter 6 — Trade &amp; Business</option>
+              <option value="Chapter 7 — Cost, Schedule & Bibliography">Chapter 7 — Cost, Schedule &amp; Bibliography</option>
+            </select>
+            <button id="btn-copy-prompt" class="primary">Copy Lesson Prompt</button>
+            <a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT ↗</a>
+          </div>
+        </div>
+        <div class="grid-3" id="recordings-grid"></div>
+      </section>
+
+      <!-- TAB 3: PDF BOOKS -->
+      <section id="tab-library" class="tab-panel hidden">
+        <div class="grid-3" id="pdf-cards" style="margin-bottom:16px;"></div>
+        <div class="card">
+          <h2>Embedded Preview — Book 1 (35.4 MB)</h2>
+          <p class="muted">Google Drive's embedded preview works best on Book 1. If your browser blocks it, use the <strong>Open / Download in Drive</strong> button on the card above.</p>
+          <iframe class="pdf-frame" src="https://drive.google.com/file/d/1peFud2SoT9XrcIZfJVVBWdY9B1hMFa1s/preview" allow="autoplay"></iframe>
+        </div>
+      </section>
+
+      <!-- TAB 4: SCHEDULE -->
+      <section id="tab-schedule" class="tab-panel hidden">
+        <div class="card">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+            <div>
+              <h2>Project Schedule &amp; Milestones</h2>
+              <p class="muted">Track Chapters 1–7 and front matter. Filter by your own assignments or view everyone.</p>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button id="btn-filter-all" class="active-tab">All Tasks</button>
+              <button id="btn-filter-mine">My Tasks</button>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="schedule-bar" style="width:0%;"></div></div>
+          <div id="schedule-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: CHAT -->
+      <section id="tab-chat" class="tab-panel hidden">
+        <div class="card">
+          <h2>Team Messaging (Everyone &amp; Direct Messages)</h2>
+          <p class="muted" style="margin-bottom:12px;">Switch between <strong>Everyone</strong> and 1-on-1 DMs with any teammate or admin.</p>
+          <div class="chat-layout">
+            <div class="channel-list" id="channel-list"></div>
+            <div>
+              <h3 id="active-channel-title"># Everyone</h3>
+              <div class="chat-messages" id="chat-messages"></div>
+              <form id="chat-form" style="display:flex;gap:8px;">
+                <input id="chat-input" type="text" placeholder="Write a message..." required />
+                <button type="submit" class="primary">Send</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: AI & CHATGPT -->
+      <section id="tab-ai" class="tab-panel hidden">
+        <div class="card">
+          <h2>Built-In Mission AI Assistant</h2>
+          <p class="muted" style="margin-bottom:12px;">Draft chapter sections, check 13-zone engineering specs, or launch full-screen mode.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <button id="btn-ai-fullscreen" class="primary">⛶ Full-Screen AI Mode</button>
+            <a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT ↗</a>
+          </div>
+          <div class="chat-messages" id="ai-inline-log" style="height:260px;"></div>
+          <form id="ai-inline-form" style="display:flex;gap:8px;">
+            <input id="ai-inline-input" type="text" placeholder="Ask about Nava Dharani zones, materials, docking ports, or subheadings..." required />
+            <button type="submit" class="primary">Ask AI</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 7: ADMIN PANEL -->
+      <section id="tab-admin" class="tab-panel hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Add Subheading to Student</h2>
+            <p class="muted" style="margin-bottom:8px;">Use preset Ch 1–Ch 7 buttons or type a custom subheading.</p>
+            <div class="form-row">
+              <select id="admin-member-select"></select>
+              <input id="admin-subheading-input" type="text" placeholder="e.g. 2.8 Docking Ports" />
+            </div>
+            <div class="preset-row" id="preset-buttons"></div>
+            <button id="admin-add-subheading" class="primary">Assign Subheading</button>
+          </div>
+
+          <div class="card">
+            <h2>Add Schedule Milestone &amp; Role Sync</h2>
+            <div class="form-row">
+              <input id="ms-title" type="text" placeholder="Milestone title" />
+              <input id="ms-owner" type="text" placeholder="Owner (e.g. Everyone or R. Venkat)" />
+              <select id="ms-status">
+                <option>Not Started</option>
+                <option>In Progress</option>
+                <option>Review</option>
+                <option>Done</option>
+              </select>
+            </div>
+            <button id="admin-add-milestone" class="primary">Add Milestone</button>
+            <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+            <div class="form-row">
+              <input id="admin-new-pass" type="password" placeholder="Update portal passcode" />
+              <button id="admin-save-pass">Save Passcode</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Full-Screen AI Overlay -->
+  <div class="ai-fullscreen" id="ai-fullscreen">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <button id="btn-ai-leave">← Leave</button>
+      <strong>Nava Dharani AI — Full Screen</strong>
+      <a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT ↗</a>
     </div>
-  </main>
+    <div class="chat-messages" id="ai-fs-log" style="flex:1;height:auto;"></div>
+    <form id="ai-fs-form" style="display:flex;gap:8px;">
+      <input id="ai-fs-input" type="text" placeholder="Ask anything about the report..." required />
+      <button type="submit" class="primary">Send</button>
+    </form>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Three.js for ./model.glb background & viewer -->
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+    import { OrbitControls } from 'https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+    import { GLTFLoader } from 'https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+
+    const statusEl = document.getElementById('model-status');
+    const wrap = document.getElementById('model-viewer-wrap');
+    const bgWrap = document.getElementById('bg-canvas-wrap');
+
+    function createFallbackStation() {
+      const g = new THREE.Group();
+      const matRing = new THREE.MeshStandardMaterial({ color: 0x38bdf8, wireframe: true });
+      const matCore = new THREE.MeshStandardMaterial({ color: 0x818cf8, metalness: 0.4, roughness: 0.3 });
+      const topDisc = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.25, 24), matRing);
+      topDisc.position.y = 2.0;
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.65, 16, 16), matCore);
+      orb.position.set(3.2, 2.4, 0);
+      const midDeck = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.22, 12, 32), matRing);
+      midDeck.rotation.x = Math.PI / 2;
+      const lowDeck = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 1.4, 0.5, 24), matCore);
+      lowDeck.position.y = -1.8;
+      g.add(topDisc, orb, midDeck, lowDeck);
+      return g;
+    }
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+    const defaultCamPos = new THREE.Vector3(0, 2.4, 8.2);
+    camera.position.copy(defaultCamPos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+    const dir = new THREE.DirectionalLight(0x38bdf8, 1.8);
+    dir.position.set(5, 8, 6);
+    scene.add(dir);
+
+    let station = createFallbackStation();
+    scene.add(station);
+
+    const loader = new GLTFLoader();
+    loader.load(
+      './model.glb',
+      (gltf) => {
+        scene.remove(station);
+        station = gltf.scene;
+        scene.add(station);
+        statusEl.textContent = 'Loaded ./model.glb from repository';
+      },
+      undefined,
+      () => {
+        statusEl.textContent = 'Using procedural preview (./model.glb not found yet)';
+      }
+    );
+
+    // Subtle background renderer
+    const bgScene = new THREE.Scene();
+    const bgCam = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+    bgCam.position.set(0, 1.5, 9);
+    const bgRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    bgRenderer.setSize(window.innerWidth, window.innerHeight);
+    bgWrap.appendChild(bgRenderer.domElement);
+    bgScene.add(new THREE.AmbientLight(0x38bdf8, 1.2));
+    const bgMesh = createFallbackStation();
+    bgScene.add(bgMesh);
+
+    document.getElementById('btn-reset-cam').addEventListener('click', () => {
+      camera.position.copy(defaultCamPos);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    });
+
+    window.addEventListener('resize', () => {
+      if (wrap.clientWidth && wrap.clientHeight) {
+        camera.aspect = wrap.clientWidth / wrap.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+      }
+      bgCam.aspect = window.innerWidth / window.innerHeight;
+      bgCam.updateProjectionMatrix();
+      bgRenderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      station.rotation.y += 0.003;
+      bgMesh.rotation.y += 0.0018;
+      controls.update();
+      renderer.render(scene, camera);
+      bgRenderer.render(bgScene, bgCam);
+    }
+    animate();
+  </script>
+
+  <!-- Portal Logic + Optional Firebase Firestore Sync -->
+  <script type="module">
+    // Optional: Paste your Firebase SDK config for nava-dharani-portal below to enable live cloud sync.
+    const FIREBASE_CONFIG = null;
+
+    const STORAGE_KEY = 'nava_dharani_portal_v1';
+
+    const ZONES = [
+      { name: 'Tromer', tag: 'Time Indicator', desc: 'Outer rotating orb/arm serving as the station time indicator.' },
+      { name: 'Tara Transit', tag: 'Transport', desc: 'Upper central transport hub inside the top disc.' },
+      { name: 'Yuthi Dhalam', tag: 'Management', desc: 'Main management ring occupying the upper disc.' },
+      { name: 'Beacon', tag: 'Communicating', desc: 'Communications array along the upper habitation deck.' },
+      { name: 'Prana Mandala', tag: 'Living Modules', desc: 'Primary residential domes, towers, and green living spaces.' },
+      { name: 'Kalpogam', tag: 'Labs', desc: 'Research and science laboratories deck.' },
+      { name: 'Asteroid Treasure Hunt', tag: 'Mining', desc: 'Truss-supported mining and resource-processing sector.' },
+      { name: 'Annapurna', tag: 'Agriculture', desc: 'Farming and food-production ring.' },
+      { name: 'Yantra Yukthi', tag: 'Industrial Zone', desc: 'Heavy manufacturing and industrial sector (left deck).' },
+      { name: 'Atrium', tag: 'Centre', desc: 'Central core connecting the lower deck.' },
+      { name: 'Astraea Hub', tag: 'Township', desc: 'Community township domes and buildings (right deck).' },
+      { name: 'Helm', tag: 'Control Unit', desc: 'Lower command and control rim.' },
+      { name: 'Apex', tag: 'Docking Ports', desc: 'Bottom docking ports for visiting spacecraft.' }
+    ];
+
+    const RECORDINGS = [
+      {
+        title: 'Recording 1 — Ch. 2 Structural Engineering',
+        summary: 'Curved/soft-corner geometry, 3 design rules (simple, stable, symmetric), labeled 2D views, dimensions, and Central Office support.',
+        headings: ['2.1 Basic Shapes', '2.2 Structural Shapes', '2.3 Labeling', '2.4 Dimensions', '2.5 Calculations', '2.6 Construction Sequence', '2.7 Thrusters & Boosters', '2.8 Docking Ports']
+      },
+      {
+        title: 'Recording 2 — Front Matter, Ch. 1 & Ch. 2',
+        summary: '5 mandatory front pages, Ch. 1 title/tech/L4-L5/materials, and keeping torus counts manageable (2–3 matching tori).',
+        headings: ['Cover & Executive Summary', '1.1 Name', '1.2 Future Tech', '1.3 L4/L5 Location', '1.4 Space Materials', 'Stage 1–3 Assembly']
+      },
+      {
+        title: 'Recording 3 — Life Support, Ops & Trade',
+        summary: '6 pillars of human life designing, illumination/security/transit/comms, and asteroid trade, licensing, and banking.',
+        headings: ['Demography & Health', 'Education & Recreation', 'Governance & Law', 'Power & Security', 'Transit & Comms', 'Trade & Economy']
+      }
+    ];
+
+    const PDF_BOOKS = [
+      {
+        title: 'live in a healthy space project making guide 2026-2027_compressed.pdf',
+        size: '35.4 MB • Embedded Preview Enabled',
+        url: 'https://drive.google.com/file/d/1peFud2SoT9XrcIZfJVVBWdY9B1hMFa1s/view?usp=sharing'
+      },
+      {
+        title: 'project making guide 2026-2027.pdf',
+        size: '~108 MB • Direct Download Card',
+        url: 'https://drive.google.com/file/d/1YrVRKjp67Jsv9zsKoVtWCI7pZ07sSgs_/view?usp=sharing'
+      },
+      {
+        title: 'project resource book.pdf',
+        size: '~312 MB • Direct Download Card',
+        url: 'https://drive.google.com/file/d/1FeL26X_BTdhRtXqQnAgw6ZmQIDthrfOw/view?usp=sharing'
+      }
+    ];
+
+    const MEMBERS = [
+      { name: 'Team Leader (Admin)', role: 'admin' },
+      { name: 'CH. HRITHIK', role: 'admin' },
+      { name: 'V. Raj Kumar', role: 'member' },
+      { name: 'B. Sravan', role: 'member' },
+      { name: 'K. Gowthami', role: 'member' },
+      { name: 'G. Kausudhi', role: 'member' },
+      { name: 'A. Deevena', role: 'member' },
+      { name: 'P. Ramrathnakar', role: 'member' },
+      { name: 'R. Venkat', role: 'member' }
+    ];
+
+    const defaultState = {
+      passcode: 'nava2026',
+      currentUser: null,
+      assignments: {
+        'V. Raj Kumar': ['1.1–1.4 Introduction'],
+        'B. Sravan': ['2.1–2.4 Geometry'],
+        'K. Gowthami': ['3.1 Life Support'],
+        'G. Kausudhi': ['4.1 Automation'],
+        'A. Deevena': ['5.1 Society'],
+        'P. Ramrathnakar': ['6.1 Trade & Business'],
+        'R. Venkat': ['7.1 Cost & Schedule']
+      },
+      milestones: [
+        { id: 'm1', title: 'Front Matter & Ch. 1 Draft', owner: 'Everyone', status: 'In Progress' },
+        { id: 'm2', title: '13-Zone 2D Sketch & model.glb', owner: 'Team Leader (Admin)', status: 'Done' },
+        { id: 'm3', title: 'Ch. 2 Dimensions, Calculations & Docking', owner: 'B. Sravan', status: 'In Progress' },
+        { id: 'm4', title: 'Ch. 3–5 Human Life & Health', owner: 'K. Gowthami', status: 'Not Started' },
+        { id: 'm5', title: 'Ch. 6 Trade, Mining & Economy', owner: 'P. Ramrathnakar', status: 'Not Started' },
+        { id: 'm6', title: 'Ch. 7 Budget, Schedule & Final Review', owner: 'Everyone', status: 'Not Started' }
+      ],
+      messages: {
+        everyone: [
+          { sender: 'Team Leader (Admin)', text: 'Welcome to Nava Dharani Mission Control. Check Videos & Headings for your subheadings.', time: 'Now' }
+        ]
+      }
+    };
+
+    let state = loadState();
+    let activeChannel = 'everyone';
+    let scheduleFilter = 'all';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    // Firestore optional boot
+    async function initFirestore() {
+      if (!FIREBASE_CONFIG) return;
+      try {
+        const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+        const { getFirestore, doc, onSnapshot, setDoc } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+        const app = initializeApp(FIREBASE_CONFIG);
+        const db = getFirestore(app);
+        const ref = doc(db, 'nava-dharani-portal', 'state');
+        document.getElementById('sync-dot').classList.add('ok');
+        document.getElementById('sync-label').textContent = 'Firestore Live';
+        onSnapshot(ref, (snap) => {
+          if (snap.exists()) {
+            const remote = snap.data();
+            state = { ...state, ...remote, currentUser: state.currentUser };
+            saveState();
+            renderAll();
+          }
+        });
+        window._pushFirestore = () => setDoc(ref, {
+          passcode: state.passcode,
+          assignments: state.assignments,
+          milestones: state.milestones,
+          messages: state.messages
+        }, { merge: true });
+      } catch {
+        document.getElementById('sync-label').textContent = 'Local Fallback';
+      }
+    }
+
+    function syncAll() {
+      saveState();
+      if (window._pushFirestore) window._pushFirestore();
+    }
+
+    // Tabs
+    document.querySelectorAll('#nav-tabs button[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('#nav-tabs button').forEach((b) => b.classList.remove('active-tab'));
+        btn.classList.add('active-tab');
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+        document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      });
+    });
+
+    // Auth
+    const loginCard = document.getElementById('login-card');
+    const loginSelect = document.getElementById('login-name');
+    MEMBERS.forEach((m) => {
+      const opt = document.createElement('option');
+      opt.value = m.name;
+      opt.textContent = `${m.name} (${m.role})`;
+      loginSelect.appendChild(opt);
+    });
+
+    document.getElementById('btn-login-toggle').addEventListener('click', () => loginCard.classList.toggle('hidden'));
+    document.getElementById('login-submit').addEventListener('click', () => {
+      const pass = document.getElementById('login-pass').value;
+      if (pass !== state.passcode) return toast('Incorrect passcode');
+      const member = MEMBERS.find((m) => m.name === loginSelect.value);
+      state.currentUser = member;
+      loginCard.classList.add('hidden');
+      document.getElementById('login-pass').value = '';
+      syncAll();
+      renderAuth();
+      toast(`Signed in as ${member.name}`);
+    });
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      state.currentUser = null;
+      syncAll();
+      renderAuth();
+    });
+
+    function renderAuth() {
+      const u = state.currentUser;
+      document.getElementById('user-pill').textContent = u ? `${u.name} • ${u.role}` : 'Guest';
+      document.getElementById('btn-login-toggle').classList.toggle('hidden', !!u);
+      document.getElementById('btn-logout').classList.toggle('hidden', !u);
+      document.getElementById('nav-admin').classList.toggle('hidden', !u || u.role !== 'admin');
+    }
+
+    // Zones
+    function renderZones() {
+      const list = document.getElementById('zone-list');
+      list.innerHTML = '';
+      ZONES.forEach((z, i) => {
+        const div = document.createElement('div');
+        div.className = 'zone-item' + (i === 0 ? ' selected' : '');
+        div.innerHTML = `<strong>${i + 1}. ${z.name}</strong><span>[${z.tag}]</span><p>${z.desc}</p>`;
+        div.onclick = () => {
+          document.querySelectorAll('.zone-item').forEach((el) => el.classList.remove('selected'));
+          div.classList.add('selected');
+          document.getElementById('selected-zone-detail').textContent = `${z.name} [${z.tag}] — ${z.desc}`;
+        };
+        list.appendChild(div);
+      });
+    }
+
+    // Recordings
+    function renderRecordings() {
+      const grid = document.getElementById('recordings-grid');
+      grid.innerHTML = '';
+      RECORDINGS.forEach((r) => {
+        const c = document.createElement('div');
+        c.className = 'card';
+        c.innerHTML = `<h3>${r.title}</h3><p class="muted" style="margin-bottom:10px;">${r.summary}</p><ul style="padding-left:18px;font-size:12.5px;color:#cbd5e1;line-height:1.6;">${r.headings.map((h) => `<li>${h}</li>`).join('')}</ul>`;
+        grid.appendChild(c);
+      });
+    }
+
+    document.getElementById('btn-copy-prompt').addEventListener('click', () => {
+      const ch = document.getElementById('prompt-chapter').value;
+      const prompt = `Act as an NSS Space Settlement mentor for the Nava Dharani project (Narayana Group, Peddapuram). Draft clear, judge-ready notes and subheadings for ${ch}, aligned with our 13 station zones (Tromer, Tara Transit, Yuthi Dhalam, Beacon, Prana Mandala, Kalpogam, Asteroid Treasure Hunt, Annapurna, Yantra Yukthi, Atrium, Astraea Hub, Helm, Apex).`;
+      navigator.clipboard?.writeText(prompt);
+      toast('ChatGPT prompt copied');
+    });
+
+    // PDF Cards
+    function renderPDFs() {
+      const wrap = document.getElementById('pdf-cards');
+      wrap.innerHTML = '';
+      PDF_BOOKS.forEach((b, i) => {
+        const c = document.createElement('div');
+        c.className = 'card';
+        c.innerHTML = `<h3>Book ${i + 1}</h3><p style="font-size:13.5px;margin-bottom:6px;">${b.title}</p><p class="muted" style="margin-bottom:12px;">${b.size}</p><a class="btn primary" href="${b.url}" target="_blank" rel="noopener">Open / Download in Drive ↗</a>`;
+        wrap.appendChild(c);
+      });
+    }
+
+    // Schedule
+    document.getElementById('btn-filter-all').onclick = () => {
+      scheduleFilter = 'all';
+      document.getElementById('btn-filter-all').classList.add('active-tab');
+      document.getElementById('btn-filter-mine').classList.remove('active-tab');
+      renderSchedule();
+    };
+    document.getElementById('btn-filter-mine').onclick = () => {
+      scheduleFilter = 'mine';
+      document.getElementById('btn-filter-mine').classList.add('active-tab');
+      document.getElementById('btn-filter-all').classList.remove('active-tab');
+      renderSchedule();
+    };
+
+    function renderSchedule() {
+      const list = document.getElementById('schedule-list');
+      const doneCount = state.milestones.filter((m) => m.status === 'Done').length;
+      const pct = state.milestones.length ? Math.round((doneCount / state.milestones.length) * 100) : 0;
+      document.getElementById('schedule-bar').style.width = `${pct}%`;
+      document.getElementById('kpi-progress').textContent = `${pct}%`;
+
+      const items = state.milestones.filter((m) => {
+        if (scheduleFilter !== 'mine' || !state.currentUser) return true;
+        return m.owner === 'Everyone' || m.owner === state.currentUser.name;
+      });
+
+      list.innerHTML = '';
+      items.forEach((m) => {
+        const row = document.createElement('div');
+        row.className = 'milestone';
+        const isAdmin = state.currentUser?.role === 'admin';
+        row.innerHTML = `
+          <div><strong>${m.title}</strong><div class="muted">Owner: ${m.owner}</div></div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="badge-status st-${m.status}">${m.status}</span>
+            ${isAdmin ? `<select data-ms="${m.id}" style="width:auto;">
+              ${['Not Started', 'In Progress', 'Review', 'Done'].map((s) => `<option ${m.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>` : ''}
+          </div>
+        `;
+        const sel = row.querySelector('select');
+        if (sel) {
+          sel.onchange = () => {
+            m.status = sel.value;
+            syncAll();
+            renderSchedule();
+          };
+        }
+        list.appendChild(row);
+      });
+    }
+
+    // Chat (Everyone + DMs)
+    function dmKey(a, b) {
+      return 'dm_' + [a, b].sort().join('__');
+    }
+
+    function renderChannels() {
+      const wrap = document.getElementById('channel-list');
+      wrap.innerHTML = '';
+      const allBtn = document.createElement('button');
+      allBtn.className = 'channel-btn' + (activeChannel === 'everyone' ? ' active-tab' : '');
+      allBtn.innerHTML = '<span># Everyone</span><span>Team</span>';
+      allBtn.onclick = () => { activeChannel = 'everyone'; renderChat(); };
+      wrap.appendChild(allBtn);
+
+      const me = state.currentUser?.name || 'Guest';
+      MEMBERS.filter((m) => m.name !== me).forEach((m) => {
+        const key = dmKey(me, m.name);
+        const btn = document.createElement('button');
+        btn.className = 'channel-btn' + (activeChannel === key ? ' active-tab' : '');
+        btn.innerHTML = `<span>@ ${m.name}</span><span style="font-size:11px;color:var(--muted);">DM</span>`;
+        btn.onclick = () => { activeChannel = key; renderChat(); };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderChat() {
+      renderChannels();
+      document.getElementById('active-channel-title').textContent =
+        activeChannel === 'everyone' ? '# Everyone (Team Chat)' : activeChannel.replace('dm_', 'Direct Message: ');
+      const box = document.getElementById('chat-messages');
+      const msgs = state.messages[activeChannel] || [];
+      box.innerHTML = msgs.length
+        ? msgs.map((m) => `<div class="msg"><div class="msg-meta">${m.sender} • ${m.time}</div><div class="msg-body">${m.text}</div></div>`).join('')
+        : '<p class="muted">No messages in this thread yet. Say hello!</p>';
+      box.scrollTop = box.scrollHeight;
+    }
+
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      const sender = state.currentUser?.name || 'Guest';
+      state.messages[activeChannel] = state.messages[activeChannel] || [];
+      state.messages[activeChannel].push({
+        sender,
+        text,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      input.value = '';
+      syncAll();
+      renderChat();
+    });
+
+    // AI Assistant + Fullscreen
+    const aiHistory = [
+      { sender: 'Mission AI', text: 'Ready. Ask about Nava Dharani zones, Chapter 1–7 subheadings, or NSS formatting.' }
+    ];
+    function renderAI() {
+      const html = aiHistory.map((m) => `<div class="msg"><div class="msg-meta">${m.sender}</div><div class="msg-body">${m.text}</div></div>`).join('');
+      document.getElementById('ai-inline-log').innerHTML = html;
+      document.getElementById('ai-fs-log').innerHTML = html;
+    }
+    function handleAIQuery(text) {
+      aiHistory.push({ sender: state.currentUser?.name || 'You', text });
+      const lower = text.toLowerCase();
+      let reply = 'Focus on clear subheadings, symmetry/gravity justification, and verifiable dimensions. For deep rewrites, use the Open ChatGPT ↗ button.';
+      if (lower.includes('zone') || lower.includes('tromer') || lower.includes('apex')) {
+        reply = 'Nava Dharani has 13 zones: Tromer, Tara Transit, Yuthi Dhalam, Beacon, Prana Mandala, Kalpogam, Asteroid Treasure Hunt, Annapurna, Yantra Yukthi, Atrium, Astraea Hub, Helm, and Apex.';
+      } else if (lower.includes('pdf') || lower.includes('book')) {
+        reply = 'Book 1 (35.4 MB) supports Drive /preview embed; Book 2 (~108 MB) and Book 3 (~312 MB) use direct Open / Download cards in the PDF Books tab.';
+      }
+      aiHistory.push({ sender: 'Mission AI', text: reply });
+      renderAI();
+    }
+    document.getElementById('ai-inline-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('ai-inline-input');
+      handleAIQuery(inp.value.trim());
+      inp.value = '';
+    });
+    document.getElementById('ai-fs-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('ai-fs-input');
+      handleAIQuery(inp.value.trim());
+      inp.value = '';
+    });
+    document.getElementById('btn-ai-fullscreen').onclick = () => document.getElementById('ai-fullscreen').classList.add('open');
+    document.getElementById('btn-ai-leave').onclick = () => document.getElementById('ai-fullscreen').classList.remove('open');
+
+    // Admin Controls + Ch 1-7 Presets
+    const adminMemberSel = document.getElementById('admin-member-select');
+    MEMBERS.filter((m) => m.role === 'member').forEach((m) => {
+      const opt = document.createElement('option');
+      opt.value = m.name;
+      opt.textContent = m.name;
+      adminMemberSel.appendChild(opt);
+    });
+
+    const presetRow = document.getElementById('preset-buttons');
+    const presets = ['Ch 1 Intro', 'Ch 2 Structure', 'Ch 3 Life Support', 'Ch 4 Automation', 'Ch 5 Society', 'Ch 6 Trade', 'Ch 7 Schedule'];
+    presets.forEach((p) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = p;
+      b.onclick = () => { document.getElementById('admin-subheading-input').value = p; };
+      presetRow.appendChild(b);
+    });
+
+    document.getElementById('admin-add-subheading').onclick = () => {
+      const member = adminMemberSel.value;
+      const val = document.getElementById('admin-subheading-input').value.trim();
+      if (!val) return;
+      state.assignments[member] = state.assignments[member] || [];
+      state.assignments[member].push(val);
+      document.getElementById('admin-subheading-input').value = '';
+      syncAll();
+      toast(`Assigned "${val}" to ${member}`);
+    };
+
+    document.getElementById('admin-add-milestone').onclick = () => {
+      const title = document.getElementById('ms-title').value.trim();
+      const owner = document.getElementById('ms-owner').value.trim() || 'Everyone';
+      const status = document.getElementById('ms-status').value;
+      if (!title) return;
+      state.milestones.push({ id: 'm_' + Date.now(), title, owner, status });
+      document.getElementById('ms-title').value = '';
+      syncAll();
+      renderSchedule();
+      toast('Milestone added');
+    };
+
+    document.getElementById('admin-save-pass').onclick = () => {
+      const p = document.getElementById('admin-new-pass').value.trim();
+      if (!p) return;
+      state.passcode = p;
+      document.getElementById('admin-new-pass').value = '';
+      syncAll();
+      toast('Portal passcode updated');
+    };
+
+    function renderAll() {
+      renderAuth();
+      renderZones();
+      renderRecordings();
+      renderPDFs();
+      renderSchedule();
+      renderChat();
+      renderAI();
+    }
+
+    renderAll();
+    initFirestore();
+  </script>
 </body>
 </html>
