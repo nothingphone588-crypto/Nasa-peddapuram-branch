@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DocPortal — Nava Dharani Space Settlement Hub (2026–2027)</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -26,7 +27,8 @@
     .mono { font-family: 'JetBrains Mono', monospace; }
     .hidden { display: none !important; }
 
-    /* Live canvas starfield layer */
+    /* Live canvas starfield & 3D WebGL layers */
+    #webgl-bg,
     #space-canvas {
       position: fixed;
       inset: 0;
@@ -35,6 +37,64 @@
       z-index: 0;
       pointer-events: none;
     }
+    body.showcase-mode #webgl-bg {
+      pointer-events: auto;
+      cursor: grab;
+      z-index: 20;
+    }
+    body.showcase-mode #webgl-bg:active { cursor: grabbing; }
+    body.showcase-mode .app-layer {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.97);
+    }
+    .app-layer {
+      position: relative;
+      z-index: 1;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Volumetric Aurora Nebula Glow */
+    .nebula-aurora {
+      position: fixed;
+      inset: -15%;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 48% 36% at 15% 18%, rgba(34, 211, 238, 0.16), transparent 70%),
+        radial-gradient(ellipse 52% 42% at 85% 24%, rgba(99, 102, 241, 0.18), transparent 72%),
+        radial-gradient(ellipse 46% 36% at 50% 92%, rgba(14, 165, 233, 0.14), transparent 70%),
+        radial-gradient(ellipse 35% 30% at 72% 76%, rgba(168, 85, 247, 0.12), transparent 68%);
+      filter: blur(28px);
+      animation: auroraDrift 22s ease-in-out infinite alternate;
+    }
+    @keyframes auroraDrift {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(-2%, 1.5%, 0) scale(1.04); }
+      100% { transform: translate3d(2%, -1.5%, 0) scale(1.02); }
+    }
+
+    /* Subtle sci-fi HUD scanline sheen */
+    .hud-scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(148, 163, 184, 0.022) 0px,
+        rgba(148, 163, 184, 0.022) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+      opacity: 0.65;
+    }
+
+    /* Eco mode disables heavy animations for older school PCs */
+    body.eco-mode .nebula-aurora,
+    body.eco-mode .hud-scanlines,
+    body.eco-mode .holo-grid { display: none; }
+    body.eco-mode .glass { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 
     /* Subtle holographic blueprint grid overlay */
     .holo-grid {
@@ -43,42 +103,94 @@
       z-index: 0;
       pointer-events: none;
       background-image:
-        linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
+        linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
       background-size: 56px 56px;
-      mask-image: radial-gradient(circle at 50% 45%, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.18) 70%, transparent 100%);
-      -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.18) 70%, transparent 100%);
+      mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.2) 70%, transparent 100%);
+      -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.2) 70%, transparent 100%);
     }
 
-    /* Main app foreground */
-    .app-layer { position: relative; z-index: 1; }
-
-    /* Enhanced frosted glass cards */
+    /* Enhanced ultra-glass frosted cards with prismatic rim */
     .glass {
-      background: linear-gradient(155deg, rgba(15, 23, 42, 0.78), rgba(8, 13, 28, 0.84));
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      background: linear-gradient(155deg, rgba(13, 21, 42, 0.74), rgba(6, 11, 24, 0.84));
+      backdrop-filter: blur(22px) saturate(145%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(34, 211, 238, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
     }
+
+    /* Interactive 3D tilt + mouse spotlight holographic hover */
     .glass-card-hover {
       position: relative;
       overflow: hidden;
-      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      transform-style: preserve-3d;
+      will-change: transform;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
     }
     .glass-card-hover::before {
       content: '';
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at 20% 0%, rgba(34, 211, 238, 0.14), transparent 55%);
+      background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), rgba(34, 211, 238, 0.22), rgba(129, 140, 248, 0.08) 45%, transparent 72%);
       opacity: 0;
-      transition: opacity 0.3s ease;
+      transition: opacity 0.28s ease;
       pointer-events: none;
     }
-    .glass-card-hover:hover::before { opacity: 1; }
+    .glass-card-hover::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgba(56, 189, 248, 0.65), transparent 65%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+      pointer-events: none;
+    }
+    .glass-card-hover:hover::before,
+    .glass-card-hover:hover::after { opacity: 1; }
     .glass-card-hover:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 24px 55px rgba(14, 165, 233, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      box-shadow:
+        0 28px 65px rgba(14, 165, 233, 0.22),
+        0 0 28px rgba(34, 211, 238, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    /* Animated glowing shimmer button */
+    .btn-ultra {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-ultra::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -120%;
+      width: 65%;
+      height: 200%;
+      background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      transform: skewX(-20deg);
+      transition: left 0.65s ease;
+      pointer-events: none;
+    }
+    .btn-ultra:hover::after { left: 150%; }
+
+    /* Celebration burst particles */
+    .fx-spark {
+      position: fixed;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 9999;
+      box-shadow: 0 0 10px currentColor;
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.7s ease;
     }
 
     /* Space animations */
@@ -136,9 +248,37 @@
 </head>
 <body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
 
-  <!-- AMBIENT SPACE GRAPHICS -->
+  <!-- ULTRA GRAPHICS 3D WEBGL + AMBIENT SPACE LAYERS -->
+  <div id="webgl-bg" aria-hidden="true"></div>
   <canvas id="space-canvas"></canvas>
+  <div class="nebula-aurora"></div>
   <div class="holo-grid"></div>
+  <div class="hud-scanlines"></div>
+
+  <!-- FLOATING ULTRA GRAPHICS & 3D STATION SHOWCASE HUD -->
+  <div class="fixed bottom-4 left-4 z-40 flex items-center gap-2">
+    <button id="showcase-toggle-btn" onclick="toggleShowcaseMode()" title="Hide UI and orbit the 3D Nava Dharani Space Settlement"
+      class="glass px-3 py-1.5 rounded-full text-[11px] font-semibold text-cyan-300 hover:text-white hover:border-cyan-400/60 transition inline-flex items-center gap-1.5 shadow-lg">
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.5"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+      <span id="showcase-btn-label">3D Station View</span>
+    </button>
+    <button id="fx-mode-btn" onclick="toggleEcoMode()" title="Switch between Ultra Graphics and Eco Mode"
+      class="glass px-2.5 py-1.5 rounded-full text-[11px] mono font-semibold text-emerald-300 hover:border-emerald-400/60 transition">
+      ULTRA FX
+    </button>
+  </div>
+
+  <!-- 3D SHOWCASE OVERLAY BANNER -->
+  <div id="showcase-banner" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-40 glass px-5 py-2.5 rounded-full flex items-center gap-4 border-cyan-400/40 shadow-2xl">
+    <div class="flex items-center gap-2 text-xs text-cyan-200">
+      <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+      <span class="font-semibold">Nava Dharani 3D Orbital View</span>
+      <span class="hidden sm:inline text-slate-400">• Drag to orbit • Scroll to zoom</span>
+    </div>
+    <button onclick="toggleShowcaseMode()" class="px-3 py-1 rounded-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs transition">
+      Return to Portal
+    </button>
+  </div>
 
   <!-- TOAST -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 font-semibold text-sm shadow-2xl shadow-cyan-500/30">
@@ -200,15 +340,21 @@
               </filter>
             </defs>
 
+            <!-- Soft Nebula Aura -->
             <circle cx="210" cy="128" r="118" fill="url(#sunAura)" class="anim-pulse-glow"/>
+
+            <!-- Orbital Reference Ellipses -->
             <ellipse cx="210" cy="128" rx="176" ry="52" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="5 6" transform="rotate(-11 210 128)"/>
             <ellipse cx="210" cy="128" rx="146" ry="102" fill="none" stroke="#818cf8" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="2 8" transform="rotate(14 210 128)"/>
 
+            <!-- Curved Earth Horizon at bottom -->
             <ellipse cx="210" cy="335" rx="285" ry="125" fill="url(#planetGlow)"/>
             <path d="M 10 250 Q 210 185 410 250" fill="none" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="2" filter="url(#glowSoft)"/>
             <path d="M 30 258 Q 210 198 390 258" fill="none" stroke="#a5b4fc" stroke-opacity="0.25" stroke-width="1"/>
 
+            <!-- Main Tilted Orbital Habitat Assembly -->
             <g transform="translate(210,122) rotate(-14)">
+              <!-- Solar Array Left -->
               <g transform="translate(-148,-10)">
                 <rect x="0" y="2" width="54" height="16" rx="2" fill="url(#solarGrad)" stroke="#7dd3fc" stroke-opacity="0.7" stroke-width="0.9"/>
                 <line x1="13" y1="2" x2="13" y2="18" stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="0.7"/>
@@ -217,6 +363,7 @@
                 <line x1="0" y1="10" x2="54" y2="10" stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="0.7"/>
                 <line x1="54" y1="10" x2="68" y2="10" stroke="#cbd5e1" stroke-width="2"/>
               </g>
+              <!-- Solar Array Right -->
               <g transform="translate(80,-10)">
                 <line x1="0" y1="10" x2="14" y2="10" stroke="#cbd5e1" stroke-width="2"/>
                 <rect x="14" y="2" width="54" height="16" rx="2" fill="url(#solarGrad)" stroke="#7dd3fc" stroke-opacity="0.7" stroke-width="0.9"/>
@@ -226,17 +373,20 @@
                 <line x1="14" y1="10" x2="68" y2="10" stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="0.7"/>
               </g>
 
+              <!-- Rotating Torus Ring -->
               <ellipse cx="0" cy="0" rx="82" ry="30" fill="none" stroke="#0f172a" stroke-width="14"/>
               <ellipse cx="0" cy="0" rx="82" ry="30" fill="none" stroke="url(#ringGrad)" stroke-width="8"/>
               <ellipse cx="0" cy="0" rx="82" ry="30" fill="none" stroke="#e0f2fe" stroke-opacity="0.85" stroke-width="1.5" stroke-dasharray="6 10">
                 <animate attributeName="stroke-dashoffset" from="0" to="64" dur="6s" repeatCount="indefinite"/>
               </ellipse>
 
+              <!-- Radial Spokes -->
               <line x1="0" y1="-28" x2="0" y2="28" stroke="#cbd5e1" stroke-width="2.5" stroke-opacity="0.9"/>
               <line x1="-80" y1="0" x2="80" y2="0" stroke="#cbd5e1" stroke-width="2.5" stroke-opacity="0.9"/>
               <line x1="-58" y1="-20" x2="58" y2="20" stroke="#94a3b8" stroke-width="1.8" stroke-opacity="0.8"/>
               <line x1="58" y1="-20" x2="-58" y2="20" stroke="#94a3b8" stroke-width="1.8" stroke-opacity="0.8"/>
 
+              <!-- Central Zero-G Docking Hub -->
               <rect x="-10" y="-44" width="20" height="88" rx="6" fill="#0f172a" stroke="#7dd3fc" stroke-width="1.5"/>
               <rect x="-6" y="-54" width="12" height="12" rx="3" fill="#38bdf8" filter="url(#glowSoft)"/>
               <circle cx="0" cy="0" r="14" fill="#1e293b" stroke="url(#ringGrad)" stroke-width="2"/>
@@ -249,6 +399,7 @@
               <line x1="0" y1="-54" x2="0" y2="-60" stroke="#f8fafc" stroke-width="1"/>
             </g>
 
+            <!-- Orbiting Mini Satellites -->
             <g>
               <circle r="3.5" fill="#67e8f9" filter="url(#glowSoft)">
                 <animateMotion dur="9s" repeatCount="indefinite" path="M 38,160 A 176,52 -11 1,1 382,96 A 176,52 -11 1,1 38,160"/>
@@ -260,6 +411,7 @@
               </circle>
             </g>
 
+            <!-- HUD Callout Labels -->
             <g font-family="JetBrains Mono, monospace" font-size="9" fill="#7dd3fc" opacity="0.85">
               <text x="16" y="42">HAB-RING // TORUS</text>
               <text x="292" y="42">SOLAR // ONLINE</text>
@@ -277,7 +429,7 @@
               <span class="text-grad-cyan">Nava Dharani</span> Portal
             </h1>
             <p class="text-sm text-slate-300/90 mt-1.5 max-w-md">
-              Team workspace for Gemini research, Google AI Mode lookups, assigned chapter headings, multi-tab notes, and live project docs.
+              Team workspace for one-click chapter AI briefings, Gemini &amp; Google AI Mode research, assigned headings, multi-tab notes, and live project docs.
             </p>
           </div>
           <div class="grid grid-cols-3 gap-2.5">
@@ -286,12 +438,12 @@
               <div class="text-xs font-bold text-cyan-300 mono mt-0.5">2026–2027</div>
             </div>
             <div class="rounded-xl bg-slate-900/65 border border-slate-700/60 px-3 py-2">
-              <div class="text-[10px] uppercase text-slate-400 tracking-wider">Archive</div>
-              <div class="text-xs font-bold text-indigo-300 mono mt-0.5">2025 Doc</div>
+              <div class="text-[10px] uppercase text-slate-400 tracking-wider">Chapters</div>
+              <div class="text-xs font-bold text-indigo-300 mono mt-0.5">Ch 1 – Ch 7</div>
             </div>
             <div class="rounded-xl bg-slate-900/65 border border-slate-700/60 px-3 py-2">
-              <div class="text-[10px] uppercase text-slate-400 tracking-wider">Storage</div>
-              <div class="text-xs font-bold text-emerald-300 mono mt-0.5">Auto-Save</div>
+              <div class="text-[10px] uppercase text-slate-400 tracking-wider">Graphics</div>
+              <div class="text-xs font-bold text-emerald-300 mono mt-0.5">3D Ultra FX</div>
             </div>
           </div>
         </div>
@@ -337,7 +489,7 @@
           <p id="login-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2.5"></p>
 
           <button type="submit"
-            class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-500 hover:brightness-110 text-slate-950 font-bold text-sm transition shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2">
+            class="btn-ultra w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-500 hover:brightness-110 text-slate-950 font-bold text-sm transition shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2">
             <span>Launch Into Portal</span>
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
           </button>
@@ -377,10 +529,10 @@
       </div>
     </header>
 
-    <main class="flex-1 flex items-center justify-center p-5 sm:p-8">
+    <main class="flex-1 flex items-center justify-center p-5 sm:p-8 pb-16">
       <div class="w-full max-w-5xl space-y-6 anim-fade-up">
 
-        <!-- Hero Greeting Banner with Orbital Progress Ring -->
+        <!-- Hero Greeting Banner -->
         <div class="glass rounded-3xl p-6 sm:p-8 relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-6">
           <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none"></div>
           <div class="space-y-2 text-center sm:text-left relative z-10">
@@ -388,9 +540,10 @@
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Mission Briefing Active
             </div>
             <h1 id="welcome-greeting" class="text-3xl sm:text-5xl font-bold text-white tracking-tight">Hi!</h1>
-            <p id="welcome-chapter-subtitle" class="text-sm text-slate-300">What would you like to work on?</p>
+            <p id="welcome-chapter-subtitle" class="text-sm text-slate-300">What would you like to work on right now?</p>
           </div>
 
+          <!-- Progress Ring Widget -->
           <div class="relative z-10 flex items-center gap-4 px-5 py-4 rounded-2xl bg-slate-950/60 border border-slate-800/90">
             <div class="relative w-16 h-16">
               <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
@@ -407,14 +560,38 @@
             </div>
             <div>
               <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Headings Progress</div>
-              <div id="welcome-headings-badge" class="text-sm font-bold text-amber-300 mt-0.5">0 remaining</div>
+              <div id="welcome-headings-badge" class="text-sm font-bold text-amber-300 mt-0.5">0 left</div>
               <div class="text-[11px] text-slate-500 mt-0.5">Auto-tracked live</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prominent Copy-Paste Lesson Briefing Card -->
+        <div class="glass glass-card-hover rounded-3xl p-6 border-cyan-400/35 relative overflow-hidden">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] mono font-bold uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/35">School &amp; Home Instant AI Setup</span>
+                <span id="welcome-lesson-tag" class="text-xs font-bold text-indigo-300"></span>
+              </div>
+              <h2 class="text-lg sm:text-xl font-bold text-white">Copy Your Assigned Lesson Prompt</h2>
+              <p id="welcome-lesson-preview" class="text-xs text-slate-400 line-clamp-2 max-w-2xl"></p>
+            </div>
+            <div class="flex flex-wrap gap-2.5 shrink-0">
+              <button onclick="copyLessonBriefing(event)" class="btn-ultra inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-xs transition shadow-lg shadow-cyan-500/20">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                One-Click Copy Prompt
+              </button>
+              <button onclick="launchAssignedLessonAIMode()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-400/40 font-semibold text-xs transition">
+                Launch AI Mode ↗
+              </button>
             </div>
           </div>
         </div>
 
         <!-- Primary Action Cards -->
         <div class="grid sm:grid-cols-2 gap-5">
+          <!-- Open Gemini / AI Mode -->
           <button onclick="openWorkspace('gemini')" class="glass glass-card-hover group text-left rounded-3xl p-7 hover:border-cyan-400/50">
             <div class="flex items-start justify-between mb-5">
               <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-sky-500/10 border border-cyan-400/35 flex items-center justify-center text-cyan-300 shadow-lg shadow-cyan-500/10">
@@ -425,13 +602,14 @@
               <span class="text-[10px] mono font-semibold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">AI + AI MODE</span>
             </div>
             <h2 class="text-xl font-bold text-white group-hover:text-cyan-300 transition">Open Gemini?</h2>
-            <p class="text-sm text-slate-400 mt-1.5">Use Built-in Gemini Chat (auto-saved), launch <strong class="text-slate-200">Google AI Mode</strong>, or open full Gemini in a new tab.</p>
+            <p class="text-sm text-slate-400 mt-1.5">Use Built-in Gemini Chat (auto-saved), launch <strong class="text-slate-200">Google AI Mode</strong>, or paste your chapter briefing in one click.</p>
             <div class="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
               <span>Launch AI Workspace</span>
               <svg class="w-4 h-4 transition group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </div>
           </button>
 
+          <!-- Headings Checklist -->
           <button onclick="openWorkspace('headings')" class="glass glass-card-hover group text-left rounded-3xl p-7 hover:border-indigo-400/50">
             <div class="flex items-start justify-between mb-5">
               <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-violet-500/10 border border-indigo-400/35 flex items-center justify-center text-indigo-300 shadow-lg shadow-indigo-500/10">
@@ -473,8 +651,8 @@
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
               </div>
               <div>
-                <div class="text-sm font-bold text-white">2026–2027 & 2025 Project Docs</div>
-                <div class="text-xs text-slate-400">Live Google Docs blueprints & chapter map</div>
+                <div class="text-sm font-bold text-white">2026–2027 &amp; 2025 Project Docs</div>
+                <div class="text-xs text-slate-400">Live Google Docs blueprints &amp; Ch 1–7 map</div>
               </div>
             </div>
             <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
@@ -512,10 +690,11 @@
       </div>
     </header>
 
+    <!-- Workspace Tab Bar -->
     <nav class="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md px-4 sm:px-6 flex gap-2 overflow-x-auto">
       <button data-ws-tab="gemini" onclick="switchWsTab('gemini')" class="ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-2">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/></svg>
-        Gemini & AI Mode
+        Gemini &amp; AI Mode
       </button>
       <button data-ws-tab="headings" onclick="switchWsTab('headings')" class="ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-2">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -531,14 +710,35 @@
       </button>
     </nav>
 
-    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6">
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 pb-16">
 
       <!-- TAB: GEMINI & GOOGLE AI MODE -->
       <section id="ws-tab-gemini" class="space-y-4 anim-fade-up">
+
+        <!-- Assigned Lesson Copy-Paste Bar -->
+        <div class="glass rounded-2xl p-4 border-cyan-400/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] mono font-bold uppercase px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Your Lesson Prompt</span>
+              <span id="ws-lesson-label" class="text-xs font-bold text-white truncate"></span>
+            </div>
+            <p id="ws-lesson-snippet" class="text-[11px] text-slate-400 truncate mt-1"></p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="copyLessonBriefing(event)" class="btn-ultra inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy Lesson Prompt
+            </button>
+            <button onclick="pasteLessonToChat()" class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">
+              Paste to Chat
+            </button>
+          </div>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <div class="inline-flex p-1 rounded-xl bg-slate-900/90 border border-slate-800">
             <button id="gemini-sub-chat-btn" onclick="switchGeminiSubTab('chat')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-gradient-to-r from-cyan-500 to-indigo-500 text-slate-950">Built-in Gemini Chat</button>
-            <button id="gemini-sub-web-btn" onclick="switchGeminiSubTab('web')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">Google AI Mode & Full Gemini</button>
+            <button id="gemini-sub-web-btn" onclick="switchGeminiSubTab('web')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">Google AI Mode &amp; Full Gemini</button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <span id="active-model-badge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] mono px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-cyan-300">gemini-3.5-flash-lite</span>
@@ -553,22 +753,23 @@
           </div>
         </div>
 
-        <!-- Sub-Tab: Built-in Chat -->
-        <div id="gemini-chat-panel" class="glass rounded-2xl flex flex-col h-[66vh] overflow-hidden">
+        <!-- Sub-Tab: Built-in Gemini Chat -->
+        <div id="gemini-chat-panel" class="glass rounded-2xl flex flex-col h-[62vh] overflow-hidden">
           <div id="chat-messages" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
 
+          <!-- Quick Prompt Chips -->
           <div class="px-3 pt-2.5 pb-1 border-t border-slate-800/80 bg-slate-950/40 flex gap-2 overflow-x-auto">
-            <button type="button" onclick="fillPrompt('Explain how artificial gravity works in a rotating space settlement torus.')" class="text-[11px] px-3 py-1 rounded-full bg-slate-900 hover:bg-cyan-500/15 hover:border-cyan-400/40 border border-slate-800 text-slate-300 whitespace-nowrap transition">Artificial Gravity</button>
-            <button type="button" onclick="fillPrompt('Draft key points for Chapter 5: Human Life Support (oxygen, food, water, waste) for Nava Dharani.')" class="text-[11px] px-3 py-1 rounded-full bg-slate-900 hover:bg-cyan-500/15 hover:border-cyan-400/40 border border-slate-800 text-slate-300 whitespace-nowrap transition">Ch 5 Life Support</button>
-            <button type="button" onclick="fillPrompt('Outline section 6.1 Industries (research, mining, agriculture, water purification, health care, transport) for Nava Dharani.')" class="text-[11px] px-3 py-1 rounded-full bg-slate-900 hover:bg-cyan-500/15 hover:border-cyan-400/40 border border-slate-800 text-slate-300 whitespace-nowrap transition">6.1 Industries</button>
-            <button type="button" onclick="fillPrompt('How should a space settlement shield residents from cosmic radiation and solar flares?')" class="text-[11px] px-3 py-1 rounded-full bg-slate-900 hover:bg-cyan-500/15 hover:border-cyan-400/40 border border-slate-800 text-slate-300 whitespace-nowrap transition">Radiation Shielding</button>
+            <button type="button" onclick="pasteLessonToChat()" class="text-[11px] px-3 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 font-semibold whitespace-nowrap transition">My Chapter Briefing</button>
+            <button type="button" onclick="fillPrompt('Explain 2.1 Basic Shapes and 2.2 Selection of Shape for Nava Dharani with pros and cons table.')" class="text-[11px] px-3 py-1 rounded-full bg-slate-900 hover:bg-cyan-500/15 hover:border-cyan-400/40 border border-slate-800 text-slate-300 whitespace-nowrap transition">Ch 2 Structure</button>
+            <button type="button" onclick="fillPrompt('Give daily per-person numbers for 3.2 Food, 3.3 Water, and 3.4 Oxygen/Atmosphere for Nava Dharani.')" class="text-[11px] px-3 py-1 rounded-full bg-slate-900 hover:bg-cyan-500/15 hover:border-cyan-400/40 border border-slate-800 text-slate-300 whitespace-nowrap transition">Ch 3 Life Support</button>
+            <button type="button" onclick="fillPrompt('Outline 6.1 Industries and 6.2 Business revenue streams for Nava Dharani.')" class="text-[11px] px-3 py-1 rounded-full bg-slate-900 hover:bg-cyan-500/15 hover:border-cyan-400/40 border border-slate-800 text-slate-300 whitespace-nowrap transition">Ch 6 Trade</button>
           </div>
 
           <form onsubmit="sendChatMessage(event)" class="p-3 bg-slate-950/70 flex gap-2">
             <input id="chat-input" type="text" placeholder="Ask Gemini about your Nava Dharani chapter..."
               class="flex-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-sm" />
             <button id="chat-send-btn" type="submit"
-              class="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm transition whitespace-nowrap inline-flex items-center gap-1.5">
+              class="btn-ultra px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm transition whitespace-nowrap inline-flex items-center gap-1.5">
               <span>Send</span>
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             </button>
@@ -581,6 +782,7 @@
           <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none"></div>
 
           <div class="relative z-10 max-w-2xl mx-auto text-center space-y-5">
+            <!-- Animated Search Radar SVG -->
             <div class="mx-auto w-20 h-20 relative flex items-center justify-center">
               <svg class="w-20 h-20 anim-spin-slow absolute inset-0" viewBox="0 0 80 80">
                 <circle cx="40" cy="40" r="36" fill="none" stroke="#22d3ee" stroke-opacity="0.3" stroke-width="1.5" stroke-dasharray="6 8"/>
@@ -593,26 +795,29 @@
             <div>
               <h3 class="text-2xl font-bold text-white">Launch <span class="text-grad-cyan">Google AI Mode</span></h3>
               <p class="text-sm text-slate-400 max-w-lg mx-auto mt-1.5">
-                Type your question below to open it straight in <strong>Google AI Mode</strong> (<code class="text-cyan-300 mono text-xs">udm=50</code>) in a new tab—free, no API key needed. Queries you launch here are logged for your team leaders.
+                Type your question below to open it straight in <strong>Google AI Mode</strong> (<code class="text-cyan-300 mono text-xs">udm=50</code>) in a new tab—completely free, no Gmail or API key required. Queries are logged for your team leaders.
               </p>
             </div>
 
+            <!-- Direct Google AI Mode Search Box -->
             <form onsubmit="openGoogleAIMode(event)" class="w-full flex flex-col sm:flex-row gap-2.5">
               <input id="ai-mode-input" type="text" required placeholder="e.g. Nava Dharani closed-loop water recycling systems..."
                 class="flex-1 px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 text-sm" />
               <button type="submit"
-                class="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm transition whitespace-nowrap shadow-lg shadow-cyan-500/20">
+                class="btn-ultra px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm transition whitespace-nowrap shadow-lg shadow-cyan-500/20">
                 Ask AI Mode ↗
               </button>
             </form>
 
+            <!-- Quick Topic Chips -->
             <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button type="button" onclick="launchAssignedLessonAIMode()" class="text-xs px-3 py-1.5 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 font-semibold transition">Ask About My Assigned Chapter ↗</button>
               <button type="button" onclick="launchQuickAIMode('NSS Space Settlement torus gravity calculation')" class="text-xs px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/40 text-slate-300 transition">Gravity Formula</button>
-              <button type="button" onclick="launchQuickAIMode('Space settlement radiation shielding lunar regolith vs water')" class="text-xs px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/40 text-slate-300 transition">Radiation Shielding</button>
-              <button type="button" onclick="launchQuickAIMode('Hydroponics and aeroponics oxygen generation in space habitat')" class="text-xs px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/40 text-slate-300 transition">Life Support Farms</button>
-              <button type="button" onclick="launchQuickAIMode('Space settlement trade asteroid mining export economy')" class="text-xs px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/40 text-slate-300 transition">Trade & Mining</button>
+              <button type="button" onclick="launchQuickAIMode('Space settlement thermal management radiators and day night cycle')" class="text-xs px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/40 text-slate-300 transition">Thermal &amp; Seasons</button>
+              <button type="button" onclick="launchQuickAIMode('Space settlement trade asteroid mining export economy')" class="text-xs px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/40 text-slate-300 transition">Trade &amp; Mining</button>
             </div>
 
+            <!-- Action Links -->
             <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
               <a href="https://www.google.com/search?udm=50" target="_blank" rel="noopener noreferrer"
                  class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-semibold transition">
@@ -624,6 +829,7 @@
               </a>
             </div>
 
+            <!-- Recent AI Mode History -->
             <div id="ai-mode-recent" class="text-left pt-4 border-t border-slate-800/80"></div>
           </div>
         </div>
@@ -670,10 +876,12 @@
       <!-- TAB: WINDOWS 11 MULTI-TAB NOTEPAD -->
       <section id="ws-tab-notepad" class="hidden anim-fade-up">
         <div class="glass rounded-2xl overflow-hidden flex flex-col h-[70vh] shadow-2xl">
+          <!-- Tab Strip -->
           <div class="flex items-center gap-1 bg-slate-950/95 px-2.5 pt-2.5 border-b border-slate-800 overflow-x-auto">
             <div id="np-tab-strip" class="flex items-center gap-1"></div>
             <button onclick="npAddTab()" title="New Tab" class="px-2.5 py-1.5 rounded-t-lg text-slate-300 hover:bg-slate-800 hover:text-cyan-300 text-sm font-bold transition">+</button>
           </div>
+          <!-- Toolbar -->
           <div class="flex flex-wrap items-center gap-2 px-3 py-2 bg-slate-900/95 border-b border-slate-800 text-xs">
             <button onclick="npAddTab()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">+ New Tab</button>
             <button onclick="npRenameActive()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Rename</button>
@@ -681,13 +889,15 @@
             <button onclick="npCopyActive()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Copy All</button>
             <div class="h-4 w-px bg-slate-700 mx-1"></div>
             <button onclick="npToggleWrap()" id="np-wrap-btn" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Wrap: On</button>
-            <button onclick="npChangeFont(-1)" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">A-</button>
-            <button onclick="npChangeFont(1)" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">A+</button>
+            <button onclick="npChangeFont(-1)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">A-</button>
+            <button onclick="npChangeFont(1)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">A+</button>
           </div>
+          <!-- Editor -->
           <textarea id="np-editor" oninput="npHandleInput()" onclick="npUpdateCursor()" onkeyup="npUpdateCursor()"
             placeholder="Start typing your chapter notes here... Everything auto-saves automatically."
             class="flex-1 w-full p-5 bg-[#070d1d] text-slate-100 mono focus:outline-none resize-none leading-relaxed"
             style="font-size: 14px;"></textarea>
+          <!-- Status Bar -->
           <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-1.5 bg-slate-950/95 border-t border-slate-800 text-[11px] text-slate-400">
             <div class="flex items-center gap-4">
               <span id="np-cursor-pos">Ln 1, Col 1</span>
@@ -708,6 +918,7 @@
       <!-- TAB: PROJECT DOCS & CHAPTER MAP -->
       <section id="ws-tab-docs" class="hidden space-y-6 anim-fade-up">
         <div class="grid md:grid-cols-2 gap-5">
+          <!-- 2026–2027 Active Doc Blueprint Card -->
           <div class="glass glass-card-hover rounded-3xl overflow-hidden flex flex-col justify-between border-cyan-500/25">
             <div class="h-32 relative bg-gradient-to-br from-cyan-950 via-slate-900 to-indigo-950 border-b border-slate-800 flex items-center justify-between px-6 overflow-hidden">
               <div class="space-y-1 z-10">
@@ -728,7 +939,7 @@
               </div>
               <div class="flex flex-wrap gap-2.5 pt-2">
                 <a id="doc-current-open" href="#" target="_blank" rel="noopener noreferrer"
-                  class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm transition shadow-lg shadow-cyan-500/20">
+                  class="btn-ultra px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm transition shadow-lg shadow-cyan-500/20">
                   Open 2026–2027 Doc ↗
                 </a>
                 <button onclick="copyLink(siteConfig.currentDocUrl, '2026–2027 Doc link copied!')"
@@ -739,6 +950,7 @@
             </div>
           </div>
 
+          <!-- 2025 Last Year Archive Card -->
           <div class="glass glass-card-hover rounded-3xl overflow-hidden flex flex-col justify-between border-indigo-500/25">
             <div class="h-32 relative bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 border-b border-slate-800 flex items-center justify-between px-6 overflow-hidden">
               <div class="space-y-1 z-10">
@@ -773,15 +985,16 @@
           </div>
         </div>
 
+        <!-- Visual Chapters 1–7 Architecture Grid -->
         <div class="glass rounded-3xl p-6">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
             <div>
-              <h3 class="text-lg font-bold text-white">Nava Dharani Chapter Map</h3>
-              <p class="text-xs text-slate-400">Quick visual overview of the space settlement chapters — tap any card to research it in Google AI Mode.</p>
+              <h3 class="text-lg font-bold text-white">Nava Dharani Chapter Map (Ch 1–7)</h3>
+              <p class="text-xs text-slate-400">Tap any chapter to copy its exact subheading AI briefing or research it in Google AI Mode.</p>
             </div>
-            <span class="text-[11px] mono text-cyan-300 px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25">8 SECTIONS</span>
+            <span class="text-[11px] mono text-cyan-300 px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25">7 CHAPTERS</span>
           </div>
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5" id="chapter-map-grid"></div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5" id="chapter-map-grid"></div>
         </div>
       </section>
     </main>
@@ -808,29 +1021,41 @@
     </header>
 
     <nav class="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md px-4 sm:px-6 flex gap-2 overflow-x-auto">
-      <button data-admin-tab="users" onclick="switchAdminTab('users')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">Users & Headings</button>
+      <button data-admin-tab="users" onclick="switchAdminTab('users')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">Users &amp; Headings</button>
+      <button data-admin-tab="prompts" onclick="switchAdminTab('prompts')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">Lesson Prompts (Ch 1–7)</button>
       <button data-admin-tab="monitor" onclick="switchAdminTab('monitor')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">Live Monitor (See What They See)</button>
-      <button data-admin-tab="docs" onclick="switchAdminTab('docs')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">Global Doc & Projects</button>
+      <button data-admin-tab="docs" onclick="switchAdminTab('docs')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap">Global Doc &amp; Projects</button>
     </nav>
 
-    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 pb-16 space-y-6">
+
+      <!-- Admin KPI Telemetry Strip -->
       <div id="admin-stats-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 anim-fade-up"></div>
 
       <!-- ADMIN TAB 1: USERS & HEADINGS -->
       <section id="admin-tab-users" class="space-y-6 anim-fade-up">
         <div class="glass rounded-2xl p-5">
-          <h3 class="text-base font-bold text-white mb-4">Add New Student or Admin</h3>
+          <h3 class="text-base font-bold text-white mb-4">Add New Student or Admin (With Assigned Lesson)</h3>
           <form onsubmit="adminAddUser(event)" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <input id="new-user-name" type="text" required placeholder="Display Name" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none" />
             <input id="new-user-username" type="text" required placeholder="Username (no spaces)" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none" />
             <input id="new-user-password" type="text" required placeholder="Password" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none" />
-            <input id="new-user-chapter" type="text" placeholder="Chapter (e.g. Ch 4 Ops)" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none" />
+            <select id="new-user-chapter" class="px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none">
+              <option value="Chapter 1: Introduction">Chapter 1: Introduction</option>
+              <option value="Chapter 2: Structure">Chapter 2: Structure</option>
+              <option value="Chapter 3: Human Life Support">Chapter 3: Human Life Support</option>
+              <option value="Chapter 4: Operations & Automations">Chapter 4: Operations &amp; Automations</option>
+              <option value="Chapter 5: Human Life Design">Chapter 5: Human Life Design</option>
+              <option value="Chapter 6: Trade & Business">Chapter 6: Trade &amp; Business</option>
+              <option value="Chapter 7: Cost & Schedule">Chapter 7: Cost &amp; Schedule</option>
+              <option value="Team Leader">Team Leader (All Chapters)</option>
+            </select>
             <div class="flex gap-2">
               <select id="new-user-role" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none">
                 <option value="student">Student</option>
                 <option value="admin">Admin</option>
               </select>
-              <button type="submit" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm whitespace-nowrap transition">Add</button>
+              <button type="submit" class="btn-ultra px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm whitespace-nowrap transition">Add</button>
             </div>
           </form>
         </div>
@@ -850,7 +1075,7 @@
                   <th class="px-5 py-3">Username</th>
                   <th class="px-5 py-3">Password</th>
                   <th class="px-5 py-3">Role</th>
-                  <th class="px-5 py-3">Chapter</th>
+                  <th class="px-5 py-3">Assigned Lesson</th>
                   <th class="px-5 py-3">Progress</th>
                   <th class="px-5 py-3 text-right">Actions</th>
                 </tr>
@@ -861,7 +1086,21 @@
         </div>
       </section>
 
-      <!-- ADMIN TAB 2: LIVE MONITOR -->
+      <!-- ADMIN TAB 2: LESSON PROMPTS (CH 1–7) -->
+      <section id="admin-tab-prompts" class="hidden space-y-5 anim-fade-up">
+        <div class="glass rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-white">Chapter Copy-Paste Briefings (Ch 1–7)</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Customize the exact prompt each student gets when they click "One-Click Copy Prompt" at school or home.</p>
+          </div>
+          <button onclick="resetAllLessonPrompts()" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition">
+            Reset All Defaults
+          </button>
+        </div>
+        <div id="admin-prompts-list" class="grid lg:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- ADMIN TAB 3: LIVE MONITOR -->
       <section id="admin-tab-monitor" class="hidden space-y-5 anim-fade-up">
         <div id="monitor-overview-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
 
@@ -886,9 +1125,10 @@
           </div>
 
           <div class="grid lg:grid-cols-2 gap-5">
+            <!-- Gemini & AI Mode Chat Mirror -->
             <div class="rounded-xl bg-slate-950/70 border border-slate-800 flex flex-col h-96 overflow-hidden">
               <div class="px-4 py-2.5 border-b border-slate-800 text-xs font-semibold text-cyan-300 flex items-center justify-between">
-                <span>Gemini & AI Mode History</span>
+                <span>Gemini &amp; AI Mode History</span>
                 <span class="text-[10px] mono text-emerald-400">● SYNC</span>
               </div>
               <div id="monitor-chat-box" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm"></div>
@@ -899,6 +1139,7 @@
               </form>
             </div>
 
+            <!-- Notepad & Headings Mirror -->
             <div class="rounded-xl bg-slate-950/70 border border-slate-800 flex flex-col h-96 overflow-hidden">
               <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2 text-xs font-semibold text-indigo-300">
                 <span class="whitespace-nowrap">Multi-Tab Notepad</span>
@@ -916,7 +1157,7 @@
         </div>
       </section>
 
-      <!-- ADMIN TAB 3: GLOBAL DOC & PROJECTS -->
+      <!-- ADMIN TAB 4: GLOBAL DOC & PROJECTS -->
       <section id="admin-tab-docs" class="hidden anim-fade-up">
         <form onsubmit="saveSiteConfig(event)" class="glass rounded-2xl p-6 space-y-5 max-w-3xl">
           <div>
@@ -950,7 +1191,7 @@
               <textarea id="cfg-last-desc" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm"></textarea>
             </div>
           </div>
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm transition">
+          <button type="submit" class="btn-ultra px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm transition">
             Save Project Links
           </button>
         </form>
@@ -1007,20 +1248,360 @@
     </div>
   </div>
 
+  <!-- MODAL: CUSTOM CONFIRMATION DIALOG (Replaces browser confirm()) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm glass rounded-2xl p-6 space-y-4 anim-fade-up">
+      <h3 id="confirm-modal-title" class="text-base font-bold text-white">Confirm Action</h3>
+      <p id="confirm-modal-msg" class="text-sm text-slate-300"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeConfirmModal(false)" class="text-xs px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancel</button>
+        <button type="button" onclick="closeConfirmModal(true)" class="text-xs px-4 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CUSTOM RENAME DIALOG (Replaces browser prompt()) -->
+  <div id="rename-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm glass rounded-2xl p-6 space-y-4 anim-fade-up">
+      <h3 class="text-base font-bold text-white">Rename Notepad Tab</h3>
+      <form onsubmit="submitRenameTab(event)" class="space-y-4">
+        <input id="rename-tab-input" type="text" required placeholder="Enter tab name..."
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none" />
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeRenameModal()" class="text-xs px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancel</button>
+          <button type="submit" class="text-xs px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition">Save Name</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     // =========================================================
-    // ANIMATED STARFIELD & CONSTELLATION CANVAS
+    // ULTRA GRAPHICS 3D WEBGL ENGINE (THREE.JS) + 2D FALLBACK
     // =========================================================
-    (function initSpaceCanvas() {
+    let ultraEcoMode = false;
+    let showcaseMode = false;
+
+    function toggleEcoMode() {
+      ultraEcoMode = !ultraEcoMode;
+      document.body.classList.toggle('eco-mode', ultraEcoMode);
+      const btn = document.getElementById('fx-mode-btn');
+      if (btn) {
+        btn.textContent = ultraEcoMode ? 'ECO FX' : 'ULTRA FX';
+        btn.className = 'glass px-2.5 py-1.5 rounded-full text-[11px] mono font-semibold transition ' + (
+          ultraEcoMode ? 'text-amber-300 hover:border-amber-400/60' : 'text-emerald-300 hover:border-emerald-400/60'
+        );
+      }
+      showToast(ultraEcoMode ? 'Eco Graphics enabled (lighter CPU/GPU).' : 'Ultra 3D Graphics enabled!');
+    }
+
+    function toggleShowcaseMode() {
+      showcaseMode = !showcaseMode;
+      document.body.classList.toggle('showcase-mode', showcaseMode);
+      document.getElementById('showcase-banner').classList.toggle('hidden', !showcaseMode);
+      document.getElementById('showcase-btn-label').textContent = showcaseMode ? 'Exit 3D View' : '3D Station View';
+    }
+
+    function spawnSparkBurst(x, y) {
+      if (ultraEcoMode) return;
+      const colors = ['#22d3ee', '#38bdf8', '#818cf8', '#34d399', '#f8fafc'];
+      const cx = typeof x === 'number' ? x : window.innerWidth / 2;
+      const cy = typeof y === 'number' ? y : window.innerHeight / 2;
+      for (let i = 0; i < 16; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'fx-spark';
+        dot.style.left = cx + 'px';
+        dot.style.top = cy + 'px';
+        dot.style.color = colors[i % colors.length];
+        dot.style.background = colors[i % colors.length];
+        document.body.appendChild(dot);
+        const angle = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.35;
+        const dist = 36 + Math.random() * 58;
+        requestAnimationFrame(function () {
+          dot.style.transform = 'translate(' + (Math.cos(angle) * dist) + 'px, ' + (Math.sin(angle) * dist) + 'px) scale(0.2)';
+          dot.style.opacity = '0';
+        });
+        setTimeout(function () { dot.remove(); }, 750);
+      }
+    }
+
+    // Interactive Holographic Card Spotlight & 3D Tilt
+    (function initHoloCards() {
+      document.addEventListener('mousemove', function (e) {
+        if (ultraEcoMode) return;
+        const card = e.target.closest('.glass-card-hover');
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        card.style.setProperty('--mx', x + 'px');
+        card.style.setProperty('--my', y + 'px');
+        const rx = ((y / rect.height) - 0.5) * -5;
+        const ry = ((x / rect.width) - 0.5) * 5;
+        card.style.transform = 'perspective(900px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-3px)';
+      }, { passive: true });
+
+      document.addEventListener('mouseout', function (e) {
+        const card = e.target.closest('.glass-card-hover');
+        if (card && !card.contains(e.relatedTarget)) {
+          card.style.transform = '';
+        }
+      }, { passive: true });
+    })();
+
+    // Real-Time 3D Nava Dharani Orbital Space Settlement (Three.js)
+    function initUltraWebGL() {
+      const container = document.getElementById('webgl-bg');
+      const fallbackCanvas = document.getElementById('space-canvas');
+      if (!container || typeof THREE === 'undefined') {
+        init2DStarfieldFallback();
+        return;
+      }
+
+      try {
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 400);
+        camera.position.set(0, 1.4, 15.5);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        container.innerHTML = '';
+        container.appendChild(renderer.domElement);
+
+        if (fallbackCanvas) fallbackCanvas.style.display = 'none';
+
+        // Cinematic Space Lighting
+        scene.add(new THREE.AmbientLight(0x38bdf8, 0.55));
+        const sunLight = new THREE.DirectionalLight(0xe0f2fe, 1.65);
+        sunLight.position.set(14, 10, 12);
+        scene.add(sunLight);
+
+        const rimLight = new THREE.PointLight(0x818cf8, 2.4, 45);
+        rimLight.position.set(-12, -5, 6);
+        scene.add(rimLight);
+
+        const coreGlow = new THREE.PointLight(0x22d3ee, 2.0, 20);
+        coreGlow.position.set(0, 0, 2);
+        scene.add(coreGlow);
+
+        // 1. Multi-Colored 3D Deep Starfield (2,400 stars)
+        const starCount = 2400;
+        const starPos = new Float32Array(starCount * 3);
+        const starCol = new Float32Array(starCount * 3);
+        const palette = [
+          new THREE.Color(0xe0f2fe),
+          new THREE.Color(0x67e8f9),
+          new THREE.Color(0xa5b4fc),
+          new THREE.Color(0xffffff),
+          new THREE.Color(0xfde68a)
+        ];
+        for (let i = 0; i < starCount; i++) {
+          const r = 28 + Math.random() * 140;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+          starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+          starPos[i * 3 + 2] = r * Math.cos(phi) - 25;
+          const c = palette[Math.floor(Math.random() * palette.length)];
+          starCol[i * 3] = c.r;
+          starCol[i * 3 + 1] = c.g;
+          starCol[i * 3 + 2] = c.b;
+        }
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+        const starMat = new THREE.PointsMaterial({
+          size: 0.24,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.9,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const starField = new THREE.Points(starGeo, starMat);
+        scene.add(starField);
+
+        // 2. 3D Nava Dharani Orbital Space Settlement Group
+        const stationGroup = new THREE.Group();
+        stationGroup.position.set(3.2, -0.4, -2.2);
+        stationGroup.rotation.set(0.45, -0.4, 0.22);
+        scene.add(stationGroup);
+
+        const hullMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.78, roughness: 0.28 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.75, metalness: 0.5, roughness: 0.2 });
+        const holoWireMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.14 });
+
+        const ringAssembly = new THREE.Group();
+        stationGroup.add(ringAssembly);
+
+        ringAssembly.add(new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.42, 24, 96), hullMat));
+        ringAssembly.add(new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.45, 16, 48), holoWireMat));
+        ringAssembly.add(new THREE.Mesh(new THREE.TorusGeometry(3.04, 0.06, 12, 96), trimMat));
+        ringAssembly.add(new THREE.Mesh(new THREE.TorusGeometry(3.88, 0.05, 10, 96), new THREE.MeshStandardMaterial({
+          color: 0x818cf8, emissive: 0x4f46e5, emissiveIntensity: 0.55, metalness: 0.7, roughness: 0.3
+        })));
+
+        const spokeGeo = new THREE.CylinderGeometry(0.08, 0.08, 6.6, 12);
+        for (let i = 0; i < 3; i++) {
+          const spoke = new THREE.Mesh(spokeGeo, hullMat);
+          spoke.rotation.z = (Math.PI / 3) * i;
+          ringAssembly.add(spoke);
+        }
+
+        const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 3.2, 24), hullMat);
+        hubCore.rotation.x = Math.PI / 2;
+        stationGroup.add(hubCore);
+
+        stationGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 24), new THREE.MeshStandardMaterial({
+          color: 0x0f172a, emissive: 0x22d3ee, emissiveIntensity: 0.45, metalness: 0.8, roughness: 0.2
+        })));
+
+        const solarMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x0284c7, emissiveIntensity: 0.4, metalness: 0.85, roughness: 0.18 });
+        const wingGeo = new THREE.BoxGeometry(2.6, 0.06, 0.9);
+        const leftWing = new THREE.Mesh(wingGeo, solarMat);
+        leftWing.position.set(0, 0, 2.15);
+        leftWing.rotation.y = Math.PI / 2;
+        stationGroup.add(leftWing);
+
+        const rightWing = new THREE.Mesh(wingGeo, solarMat);
+        rightWing.position.set(0, 0, -2.15);
+        rightWing.rotation.y = Math.PI / 2;
+        stationGroup.add(rightWing);
+
+        const satOrbit1 = new THREE.Group();
+        const sat1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), trimMat);
+        sat1.position.set(4.9, 0.4, 0);
+        satOrbit1.add(sat1);
+        stationGroup.add(satOrbit1);
+
+        const satOrbit2 = new THREE.Group();
+        const sat2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshBasicMaterial({ color: 0xa5b4fc }));
+        sat2.position.set(-4.5, -0.6, 1.2);
+        satOrbit2.add(sat2);
+        stationGroup.add(satOrbit2);
+
+        // 3. Distant Glowing Earth Horizon
+        const planetGroup = new THREE.Group();
+        planetGroup.position.set(-10.5, -7.2, -16);
+        scene.add(planetGroup);
+
+        planetGroup.add(new THREE.Mesh(
+          new THREE.SphereGeometry(6.8, 40, 40),
+          new THREE.MeshStandardMaterial({ color: 0x0c4a6e, emissive: 0x0369a1, emissiveIntensity: 0.35, roughness: 0.65, metalness: 0.15 })
+        ));
+        planetGroup.add(new THREE.Mesh(
+          new THREE.SphereGeometry(6.86, 24, 24),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.08 })
+        ));
+        planetGroup.add(new THREE.Mesh(
+          new THREE.SphereGeometry(7.35, 36, 36),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, side: THREE.BackSide })
+        ));
+
+        // Mouse & Touch Orbit Controls
+        let targetRotX = 0.45, targetRotY = -0.4;
+        let mouseNormX = 0, mouseNormY = 0;
+        let isDragging = false, prevX = 0, prevY = 0;
+        let targetCamZ = 15.5;
+
+        window.addEventListener('mousemove', function (e) {
+          mouseNormX = (e.clientX / window.innerWidth) * 2 - 1;
+          mouseNormY = (e.clientY / window.innerHeight) * 2 - 1;
+          if (isDragging && showcaseMode) {
+            targetRotY += (e.clientX - prevX) * 0.008;
+            targetRotX += (e.clientY - prevY) * 0.008;
+            prevX = e.clientX;
+            prevY = e.clientY;
+          }
+        }, { passive: true });
+
+        renderer.domElement.addEventListener('mousedown', function (e) {
+          if (!showcaseMode) return;
+          isDragging = true;
+          prevX = e.clientX;
+          prevY = e.clientY;
+        });
+        window.addEventListener('mouseup', function () { isDragging = false; });
+
+        renderer.domElement.addEventListener('touchstart', function (e) {
+          if (!showcaseMode || !e.touches.length) return;
+          isDragging = true;
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+        }, { passive: true });
+        renderer.domElement.addEventListener('touchmove', function (e) {
+          if (!isDragging || !showcaseMode || !e.touches.length) return;
+          targetRotY += (e.touches[0].clientX - prevX) * 0.01;
+          targetRotX += (e.touches[0].clientY - prevY) * 0.01;
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+        }, { passive: true });
+        window.addEventListener('touchend', function () { isDragging = false; });
+
+        window.addEventListener('wheel', function (e) {
+          if (!showcaseMode) return;
+          targetCamZ = Math.min(22, Math.max(7.5, targetCamZ + e.deltaY * 0.01));
+        }, { passive: true });
+
+        window.addEventListener('resize', function () {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        let lastFrame = 0;
+        function animate(now) {
+          requestAnimationFrame(animate);
+          if (ultraEcoMode && now - lastFrame < 50) return;
+          lastFrame = now;
+
+          const t = now * 0.001;
+          ringAssembly.rotation.z += 0.0055;
+          satOrbit1.rotation.y += 0.014;
+          satOrbit2.rotation.x += 0.01;
+          satOrbit2.rotation.y -= 0.008;
+          starField.rotation.y += 0.00035;
+          planetGroup.rotation.y += 0.0012;
+
+          const goalX = showcaseMode ? 0 : 3.2;
+          const goalY = showcaseMode ? 0 : -0.4;
+          const goalZ = showcaseMode ? 0 : -2.2;
+          stationGroup.position.x += (goalX - stationGroup.position.x) * 0.05;
+          stationGroup.position.y += (goalY + Math.sin(t * 0.9) * 0.16 - stationGroup.position.y) * 0.05;
+          stationGroup.position.z += (goalZ - stationGroup.position.z) * 0.05;
+
+          const desiredCamZ = showcaseMode ? targetCamZ : 15.5;
+          camera.position.z += (desiredCamZ - camera.position.z) * 0.06;
+
+          if (showcaseMode) {
+            stationGroup.rotation.x += (targetRotX - stationGroup.rotation.x) * 0.08;
+            stationGroup.rotation.y += (targetRotY - stationGroup.rotation.y) * 0.08;
+          } else {
+            stationGroup.rotation.x += (0.45 + mouseNormY * 0.18 - stationGroup.rotation.x) * 0.04;
+            stationGroup.rotation.y += (-0.4 + mouseNormX * 0.24 - stationGroup.rotation.y) * 0.04;
+          }
+
+          camera.position.x += (mouseNormX * (showcaseMode ? 0.35 : 0.7) - camera.position.x) * 0.04;
+          camera.position.y += (1.4 - mouseNormY * (showcaseMode ? 0.25 : 0.5) - camera.position.y) * 0.04;
+          camera.lookAt(showcaseMode ? 0 : 1.2, 0, -2);
+
+          renderer.render(scene, camera);
+        }
+        requestAnimationFrame(animate);
+      } catch (err) {
+        init2DStarfieldFallback();
+      }
+    }
+
+    function init2DStarfieldFallback() {
       const canvas = document.getElementById('space-canvas');
       if (!canvas) return;
+      canvas.style.display = 'block';
       const ctx = canvas.getContext('2d');
       let w = 0, h = 0;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const stars = [];
-      const meteors = [];
-      const mouse = { x: -9999, y: -9999 };
-      const STAR_COUNT = 115;
 
       function resize() {
         w = window.innerWidth;
@@ -1029,124 +1610,53 @@
         canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-
       function createStars() {
         stars.length = 0;
-        for (let i = 0; i < STAR_COUNT; i++) {
-          stars.push({
-            x: Math.random() * w,
-            y: Math.random() * h,
-            r: Math.random() * 1.5 + 0.35,
-            speed: Math.random() * 0.14 + 0.03,
-            alpha: Math.random() * 0.7 + 0.25,
-            twinkle: Math.random() * Math.PI * 2,
-            hue: Math.random() > 0.72 ? '#67e8f9' : (Math.random() > 0.5 ? '#c7d2fe' : '#f8fafc')
-          });
+        for (let i = 0; i < 120; i++) {
+          stars.push({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.5 + 0.4, s: Math.random() * 0.15 + 0.04 });
         }
       }
-
-      function maybeSpawnMeteor() {
-        if (meteors.length < 2 && Math.random() < 0.008) {
-          meteors.push({
-            x: Math.random() * w * 0.85,
-            y: Math.random() * h * 0.4,
-            vx: 5.5 + Math.random() * 3.5,
-            vy: 2.2 + Math.random() * 1.8,
-            life: 0,
-            maxLife: 42 + Math.random() * 20
-          });
-        }
-      }
-
-      window.addEventListener('resize', () => { resize(); createStars(); });
-      window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
-      window.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999; });
-
+      window.addEventListener('resize', function () { resize(); createStars(); });
       resize();
       createStars();
-
-      function tick() {
+      (function tick() {
         ctx.clearRect(0, 0, w, h);
-
-        const g1 = ctx.createRadialGradient(w * 0.14, h * 0.14, 0, w * 0.14, h * 0.14, w * 0.45);
-        g1.addColorStop(0, 'rgba(34, 211, 238, 0.11)');
-        g1.addColorStop(1, 'rgba(3, 6, 18, 0)');
-        ctx.fillStyle = g1;
-        ctx.fillRect(0, 0, w, h);
-
-        const g2 = ctx.createRadialGradient(w * 0.86, h * 0.22, 0, w * 0.86, h * 0.22, w * 0.48);
-        g2.addColorStop(0, 'rgba(99, 102, 241, 0.14)');
-        g2.addColorStop(1, 'rgba(3, 6, 18, 0)');
-        ctx.fillStyle = g2;
-        ctx.fillRect(0, 0, w, h);
-
-        const g3 = ctx.createRadialGradient(w * 0.5, h * 0.96, 0, w * 0.5, h * 0.96, w * 0.5);
-        g3.addColorStop(0, 'rgba(14, 165, 233, 0.08)');
-        g3.addColorStop(1, 'rgba(3, 6, 18, 0)');
-        ctx.fillStyle = g3;
-        ctx.fillRect(0, 0, w, h);
-
+        ctx.fillStyle = '#e0f2fe';
         for (let i = 0; i < stars.length; i++) {
           const s = stars[i];
-          s.y += s.speed;
-          if (s.y > h + 4) { s.y = -4; s.x = Math.random() * w; }
-          s.twinkle += 0.02;
-          const a = Math.max(0.12, Math.min(1, s.alpha + Math.sin(s.twinkle) * 0.22));
-          ctx.globalAlpha = a;
-          ctx.fillStyle = s.hue;
+          s.y += s.s;
+          if (s.y > h) { s.y = 0; s.x = Math.random() * w; }
           ctx.beginPath();
           ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
           ctx.fill();
-
-          const dx = mouse.x - s.x;
-          const dy = mouse.y - s.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 130) {
-            ctx.globalAlpha = (1 - dist / 130) * 0.24;
-            ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 0.7;
-            ctx.beginPath();
-            ctx.moveTo(s.x, s.y);
-            ctx.lineTo(mouse.x, mouse.y);
-            ctx.stroke();
-          }
         }
-        ctx.globalAlpha = 1;
-
-        maybeSpawnMeteor();
-        for (let i = meteors.length - 1; i >= 0; i--) {
-          const m = meteors[i];
-          m.life++;
-          m.x += m.vx;
-          m.y += m.vy;
-          const p = 1 - m.life / m.maxLife;
-          const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 11, m.y - m.vy * 11);
-          grad.addColorStop(0, `rgba(224, 242, 254, ${0.85 * p})`);
-          grad.addColorStop(0.5, `rgba(56, 189, 248, ${0.4 * p})`);
-          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(m.x, m.y);
-          ctx.lineTo(m.x - m.vx * 11, m.y - m.vy * 11);
-          ctx.stroke();
-          if (m.life >= m.maxLife) meteors.splice(i, 1);
-        }
-
         requestAnimationFrame(tick);
-      }
-      requestAnimationFrame(tick);
-    })();
+      })();
+    }
 
     // =========================================================
-    // STORAGE & DEFAULT DATA
+    // STORAGE KEYS & EXACT CHAPTER 1–7 DATA
     // =========================================================
     const STORE_USERS = 'nd_portal_users_v1';
     const STORE_CONFIG = 'nd_portal_config_v1';
+    const STORE_PROMPTS = 'nd_portal_lesson_prompts_v2';
     const SESSION_USER = 'nd_portal_session_v1';
     const KEY_API = 'gemini_api_key';
     const KEY_MODEL = 'gemini_api_model';
     const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+
+    function deepClone(v) {
+      return JSON.parse(JSON.stringify(v));
+    }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : deepClone(fallback);
+      } catch (e) {
+        return deepClone(fallback);
+      }
+    }
 
     const defaultConfig = {
       currentDocTitle: 'Nava Dharani — NSS Space Settlement Project (2026–2027)',
@@ -1157,6 +1667,36 @@
       lastYearDocDesc: 'Completed 2025 space settlement submission for team reference and formatting.'
     };
 
+    const defaultLessonPrompts = {
+      'Chapter 1: Introduction':
+        'My chapter is Chapter 1: Introduction for our NSS Space Settlement Contest 2026–2027 project called Nava Dharani (Narayana Group of Schools, Peddapuram Branch).\n\nI need detailed, competition-ready content with the best features for these exact subheadings:\n- 1.1 Name of the Project\n- 1.2 Features of the Project\n- 1.3 Location of Our Settlement\n- 1.4 Materials\n\nPlease give me the best innovative features, scientific explanations, and clear tables for each subheading so NSS judges are impressed.',
+      'Chapter 2: Structure':
+        'My chapter is Chapter 2: Structure (Engineering & Design) for our NSS Space Settlement Contest 2026–2027 project called Nava Dharani (Narayana Group of Schools, Peddapuram Branch).\n\nI need detailed, competition-ready content with the best engineering features for these exact subheadings:\n- 2.1 Basic Shapes\n- 2.2 Selection of Shape & Designing Structure\n- 2.3 Naming the Parts of Structure & Functioning\n- 2.4 Location\n- 2.5 Dimensions\n- 2.6 Constructional Sequence\n- 2.7 Thrusters & Boosters\n- 2.8 Docking Ports\n\nPlease give me the best design features, realistic dimensions, formulas, and structured tables for each subheading.',
+      'Chapter 3: Human Life Support':
+        'My chapter is Chapter 3: Human Life Support (Human Factors & Life Support) for our NSS Space Settlement Contest 2026–2027 project called Nava Dharani (Narayana Group of Schools, Peddapuram Branch).\n\nI need detailed, competition-ready content with the best scientific features for these exact subheadings:\n- 3.1 Gravity\n- 3.2 Food\n- 3.3 Water\n- 3.4 Oxygen/Atmosphere\n- 3.5 Temperature\n- 3.6 Day and Nights and Seasons\n- 3.7 Thermal Management\n\nPlease give me the best closed-loop features, daily per-person numbers, formulas, and clear tables for each subheading.',
+      'Chapter 4: Operations & Automations':
+        'My chapter is Chapter 4: Operations & Automations (Systems, Operations & Automation) for our NSS Space Settlement Contest 2026–2027 project called Nava Dharani (Narayana Group of Schools, Peddapuram Branch).\n\nI need detailed, competition-ready content with the best technical features for these exact subheadings:\n- 4.1 Controlling and Monitoring System\n- 4.2 Transportation\n- 4.3 Security\n- 4.4 Communication\n- 4.5 Waste Management\n- 4.6 Robotics\n\nPlease give me the best AI/automation features, workflows, safety backups, and structured tables for each subheading.',
+      'Chapter 5: Human Life Design':
+        'My chapter is Chapter 5: Human Life Design (Civic Life & Governance) for our NSS Space Settlement Contest 2026–2027 project called Nava Dharani (Narayana Group of Schools, Peddapuram Branch).\n\nI need detailed, competition-ready content with the best civic and social features for these exact subheadings:\n- 5.1 Demography\n- 5.2 Constitution\n- 5.3 Law & Order\n- 5.4 Political System\n- 5.5 Judicial System\n- 5.6 Employment Opportunities\n- 5.7 Education System\n- 5.8 Health Care\n- 5.9 Recreation and Entertainment\n\nPlease give me the best features, practical rules, population breakdowns, and clear tables for each subheading.',
+      'Chapter 6: Trade & Business':
+        'My chapter is Chapter 6: Trade & Business (Commerce & Implementation) for our NSS Space Settlement Contest 2026–2027 project called Nava Dharani (Narayana Group of Schools, Peddapuram Branch).\n\nI need detailed, competition-ready content with the best economic features for these exact subheadings:\n- 6.1 Industries (research, asteroid/lunar mining, agriculture products, water purification, health care, orbital transport)\n- 6.2 Business (food sector, security services, tech/AI services, finance, currency, Earth trade)\n\nPlease give me the best revenue features, export/import ideas, and a clean summary table for each subheading.',
+      'Chapter 7: Cost & Schedule':
+        'My chapter is Chapter 7: Cost & Schedule (Commerce & Implementation) for our NSS Space Settlement Contest 2026–2027 project called Nava Dharani (Narayana Group of Schools, Peddapuram Branch).\n\nI need detailed, competition-ready content with the best planning features for these exact subheadings:\n- 7.1 Cost (budget breakdown, R&D, materials, launches, assembly, annual O&M)\n- 7.2 Schedule (construction phases, multi-year timeline, milestones, risk analysis & mitigation)\n\nPlease give me the best realistic features, budget tables, and a clear phase-by-phase schedule for each subheading.'
+    };
+
+    const masterLeaderPrompt =
+      'I am leading our NSS Space Settlement Contest 2026–2027 project called Nava Dharani (Narayana Group of Schools, Peddapuram Branch). Help me review and coordinate Chapters 1–7: Ch 1 Introduction (1.1–1.4), Ch 2 Structure (2.1–2.8), Ch 3 Human Life Support (3.1–3.7), Ch 4 Operations & Automations (4.1–4.6), Ch 5 Human Life Design (5.1–5.9), Ch 6 Trade & Business (6.1–6.2), and Ch 7 Cost & Schedule (7.1–7.2). Keep all suggestions scientific, structured, and judge-ready.';
+
+    const chapterCardsData = [
+      { num: '01', key: 'Chapter 1: Introduction', name: 'Introduction', sub: '1.1–1.4 • Pages 8–14', color: 'cyan', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>' },
+      { num: '02', key: 'Chapter 2: Structure', name: 'Structure', sub: '2.1–2.8 • Pages 15–23', color: 'sky', icon: '<ellipse cx="12" cy="12" rx="9" ry="4"/><ellipse cx="12" cy="12" rx="4" ry="9"/>' },
+      { num: '03', key: 'Chapter 3: Human Life Support', name: 'Human Life Support', sub: '3.1–3.7 • Pages 24–31', color: 'emerald', icon: '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>' },
+      { num: '04', key: 'Chapter 4: Operations & Automations', name: 'Operations & Automations', sub: '4.1–4.6 • Pages 32–38', color: 'violet', icon: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>' },
+      { num: '05', key: 'Chapter 5: Human Life Design', name: 'Human Life Design', sub: '5.1–5.9 • Pages 39–48', color: 'indigo', icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+      { num: '06', key: 'Chapter 6: Trade & Business', name: 'Trade & Business', sub: '6.1–6.2 • Pages 49–51', color: 'amber', icon: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>' },
+      { num: '07', key: 'Chapter 7: Cost & Schedule', name: 'Cost & Schedule', sub: '7.1–7.2 • Pages 52–54', color: 'rose', icon: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>' }
+    ];
+
     const defaultUsers = [
       {
         username: 'eekshith',
@@ -1165,7 +1705,7 @@
         role: 'admin',
         chapter: 'Team Leader',
         headings: [
-          { id: 'h1', title: 'Review Chapter Progress', done: false },
+          { id: 'h1', title: 'Review Chapters 1–7 Progress', done: false },
           { id: 'h2', title: 'Update Global Doc Links', done: true }
         ],
         chats: [],
@@ -1178,7 +1718,7 @@
         password: 'leader2026',
         displayName: 'Leader 2',
         role: 'admin',
-        chapter: 'Co-Leader',
+        chapter: 'Team Leader',
         headings: [
           { id: 'h1', title: 'Coordinate Chapter Teams', done: false }
         ],
@@ -1189,31 +1729,8 @@
       }
     ];
 
-    const chapterCardsData = [
-      { num: '01', name: 'Introduction & Mission', query: 'NSS Space Settlement chapter 1 introduction mission overview', color: 'cyan', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>' },
-      { num: '02', name: 'Structure & Gravity', query: 'Space settlement orbital torus structure artificial gravity design', color: 'sky', icon: '<ellipse cx="12" cy="12" rx="9" ry="4"/><ellipse cx="12" cy="12" rx="4" ry="9"/>' },
-      { num: '03', name: 'Location & Shielding', query: 'Lagrange point L5 space settlement cosmic radiation shielding', color: 'indigo', icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>' },
-      { num: '04', name: 'Operations & Automation', query: 'Space settlement AI robotics power manufacturing communications', color: 'violet', icon: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>' },
-      { num: '05', name: 'Human Life Support', query: 'Closed loop life support oxygen food water temperature waste space habitat', color: 'emerald', icon: '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>' },
-      { num: '06', name: 'Trade & Business', query: 'Space settlement industries mining export spaceport finance', color: 'amber', icon: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>' },
-      { num: '07', name: 'Cost & Schedule', query: 'Space settlement construction timeline budget risk management', color: 'rose', icon: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>' },
-      { num: '08', name: 'Bibliography & Sources', query: 'NASA orbital space settlement engineering standards references', color: 'slate', icon: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' }
-    ];
-
-    function deepClone(v) {
-      return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v));
-    }
-
-    function loadJSON(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : deepClone(fallback);
-      } catch {
-        return deepClone(fallback);
-      }
-    }
-
     let siteConfig = Object.assign(deepClone(defaultConfig), loadJSON(STORE_CONFIG, defaultConfig));
+    let lessonPrompts = Object.assign(deepClone(defaultLessonPrompts), loadJSON(STORE_PROMPTS, defaultLessonPrompts));
     let users = loadJSON(STORE_USERS, defaultUsers);
     let currentUser = null;
     let activeWsTab = 'gemini';
@@ -1228,14 +1745,22 @@
     let mirrorActiveTabId = null;
     let headingsFilter = 'all';
     let isChatLoading = false;
+    let confirmCallback = null;
+    let renameTargetTabId = null;
 
     function persistAll() {
-      localStorage.setItem(STORE_USERS, JSON.stringify(users));
-      localStorage.setItem(STORE_CONFIG, JSON.stringify(siteConfig));
+      try {
+        localStorage.setItem(STORE_USERS, JSON.stringify(users));
+        localStorage.setItem(STORE_CONFIG, JSON.stringify(siteConfig));
+        localStorage.setItem(STORE_PROMPTS, JSON.stringify(lessonPrompts));
+      } catch (e) {
+        // Ignore storage quota errors cleanly
+      }
     }
 
     function getUser(username) {
-      return users.find(u => u.username.toLowerCase() === String(username || '').toLowerCase());
+      const target = String(username || '').toLowerCase();
+      return users.find(function (u) { return u.username.toLowerCase() === target; });
     }
 
     function showToast(msg) {
@@ -1243,31 +1768,121 @@
       document.getElementById('toast-text').textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      window.__toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 2600);
     }
 
-    function copyLink(url, msg) {
-      navigator.clipboard.writeText(url).then(() => showToast(msg || 'Copied!')).catch(() => showToast('Could not copy link'));
+    function copyLink(text, msg) {
+      fallbackCopy(text, msg);
+    }
+
+    function fallbackCopy(text, msg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(msg || 'Copied!');
+      } catch (e) {
+        showToast('Could not copy text');
+      }
     }
 
     function escapeHtml(s) {
-      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      return String(s || '').replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
     }
 
     function formatRichText(raw) {
       let safe = escapeHtml(raw);
-      safe = safe.replace(/```([\s\S]*?)```/g, '<pre class="my-2 p-3 rounded-lg bg-slate-950/90 border border-slate-700/70 mono text-xs overflow-x-auto text-cyan-200">$1</pre>');
       safe = safe.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-slate-950/80 text-cyan-300 mono text-xs">$1</code>');
       safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
       safe = safe.replace(/^\* (.+)$/gm, '<span class="block pl-3 relative before:content-[\'•\'] before:absolute before:left-0 before:text-cyan-400">$1</span>');
       return safe;
     }
 
+    // Custom Confirmation Modal (no native confirm())
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-msg').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal(accepted) {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      const cb = confirmCallback;
+      confirmCallback = null;
+      if (accepted && typeof cb === 'function') cb();
+    }
+
+    // =========================================================
+    // LESSON PROMPT RESOLUTION
+    // =========================================================
+    function getLessonPromptForUser(user) {
+      const ch = (user && user.chapter) ? String(user.chapter).trim() : '';
+      if (lessonPrompts[ch]) {
+        return { key: ch, prompt: lessonPrompts[ch] };
+      }
+      // Match partial chapter number (e.g. "Ch 4 Ops" -> Chapter 4)
+      const m = ch.match(/(\d)/);
+      if (m) {
+        const num = m[1];
+        const matchedKey = Object.keys(lessonPrompts).find(function (k) {
+          return k.indexOf('Chapter ' + num + ':') === 0;
+        });
+        if (matchedKey) return { key: matchedKey, prompt: lessonPrompts[matchedKey] };
+      }
+      return { key: ch || 'Nava Dharani Master Index', prompt: masterLeaderPrompt };
+    }
+
+    function copyLessonBriefing(ev) {
+      if (!currentUser) return;
+      const info = getLessonPromptForUser(currentUser);
+      copyLink(info.prompt, 'Copied briefing for ' + info.key + '!');
+      if (ev && typeof ev.clientX === 'number') spawnSparkBurst(ev.clientX, ev.clientY);
+    }
+
+    function pasteLessonToChat() {
+      if (!currentUser) return;
+      const info = getLessonPromptForUser(currentUser);
+      switchGeminiSubTab('chat');
+      const inp = document.getElementById('chat-input');
+      inp.value = info.prompt;
+      inp.focus();
+      showToast('Lesson prompt pasted into chat box!');
+    }
+
+    function launchAssignedLessonAIMode() {
+      if (!currentUser) return;
+      const info = getLessonPromptForUser(currentUser);
+      launchQuickAIMode(info.prompt);
+    }
+
+    function updateLessonPromptDisplays() {
+      if (!currentUser) return;
+      const info = getLessonPromptForUser(currentUser);
+      const wTag = document.getElementById('welcome-lesson-tag');
+      const wPrev = document.getElementById('welcome-lesson-preview');
+      const wsLbl = document.getElementById('ws-lesson-label');
+      const wsSnip = document.getElementById('ws-lesson-snippet');
+      if (wTag) wTag.textContent = info.key;
+      if (wPrev) wPrev.textContent = info.prompt.replace(/\n+/g, ' ');
+      if (wsLbl) wsLbl.textContent = info.key;
+      if (wsSnip) wsSnip.textContent = info.prompt.replace(/\n+/g, ' ');
+    }
+
     // =========================================================
     // VIEW ROUTING
     // =========================================================
     function showView(id) {
-      ['login-view', 'welcome-view', 'workspace-view', 'admin-view'].forEach(v => {
+      ['login-view', 'welcome-view', 'workspace-view', 'admin-view'].forEach(function (v) {
         document.getElementById(v).classList.toggle('hidden', v !== id);
       });
     }
@@ -1290,13 +1905,13 @@
       }
       err.classList.add('hidden');
       currentUser = found;
-      sessionStorage.setItem(SESSION_USER, found.username);
+      try { sessionStorage.setItem(SESSION_USER, found.username); } catch (ex) {}
       openWelcomeView();
     }
 
     function logout() {
       currentUser = null;
-      sessionStorage.removeItem(SESSION_USER);
+      try { sessionStorage.removeItem(SESSION_USER); } catch (ex) {}
       document.getElementById('login-form').reset();
       showView('login-view');
     }
@@ -1305,21 +1920,23 @@
       const c = document.getElementById(circleId);
       const t = document.getElementById(pctId);
       if (c) c.style.strokeDashoffset = (circumference * (1 - pct / 100)).toFixed(2);
-      if (t) t.textContent = `${pct}%`;
+      if (t) t.textContent = pct + '%';
     }
 
     function openWelcomeView() {
       if (!currentUser) return showView('login-view');
-      document.getElementById('welcome-greeting').textContent = `Hi, ${currentUser.displayName}!`;
+      document.getElementById('welcome-greeting').textContent = 'Hi, ' + currentUser.displayName + '!';
       document.getElementById('welcome-chapter-subtitle').textContent = currentUser.chapter
-        ? `${currentUser.chapter} • What would you like to work on?`
+        ? currentUser.chapter + ' • What would you like to work on?'
         : 'What would you like to work on right now?';
+
       const list = currentUser.headings || [];
-      const done = list.filter(h => h.done).length;
+      const done = list.filter(function (h) { return h.done; }).length;
       const remaining = list.length - done;
       const pct = list.length ? Math.round((done / list.length) * 100) : 0;
-      document.getElementById('welcome-headings-badge').textContent = remaining === 0 && list.length > 0 ? 'All done!' : `${remaining} remaining`;
-      document.getElementById('welcome-headings-badge').className = `text-sm font-bold mt-0.5 ${remaining === 0 && list.length > 0 ? 'text-emerald-400' : 'text-amber-300'}`;
+      const badge = document.getElementById('welcome-headings-badge');
+      badge.textContent = remaining === 0 && list.length > 0 ? 'All done!' : remaining + ' remaining';
+      badge.className = 'text-sm font-bold mt-0.5 ' + (remaining === 0 && list.length > 0 ? 'text-emerald-400' : 'text-amber-300');
       updateRing('welcome-ring-progress', 'welcome-ring-pct', pct, 163.36);
 
       const isAdmin = currentUser.role === 'admin';
@@ -1327,6 +1944,8 @@
       rb.textContent = currentUser.role;
       rb.classList.remove('hidden');
       document.getElementById('welcome-admin-btn').classList.toggle('hidden', !isAdmin);
+
+      updateLessonPromptDisplays();
       showView('welcome-view');
     }
 
@@ -1336,20 +1955,21 @@
       document.getElementById('ws-user-role').textContent = currentUser.role;
       document.getElementById('ws-admin-btn').classList.toggle('hidden', currentUser.role !== 'admin');
       document.getElementById('active-model-badge').textContent = localStorage.getItem(KEY_MODEL) || DEFAULT_MODEL;
+      updateLessonPromptDisplays();
       showView('workspace-view');
       switchWsTab(tab || 'gemini');
     }
 
     function switchWsTab(tab) {
       activeWsTab = tab;
-      ['gemini', 'headings', 'notepad', 'docs'].forEach(t => {
-        document.getElementById(`ws-tab-${t}`).classList.toggle('hidden', t !== tab);
+      ['gemini', 'headings', 'notepad', 'docs'].forEach(function (t) {
+        document.getElementById('ws-tab-' + t).classList.toggle('hidden', t !== tab);
       });
-      document.querySelectorAll('.ws-tab-btn').forEach(btn => {
+      document.querySelectorAll('.ws-tab-btn').forEach(function (btn) {
         const active = btn.dataset.wsTab === tab;
-        btn.className = `ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-2 ${
+        btn.className = 'ws-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-2 ' + (
           active ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400 hover:text-white'
-        }`;
+        );
       });
       if (tab === 'gemini') { renderChat(); renderAIModeRecent(); }
       if (tab === 'headings') renderHeadings();
@@ -1376,7 +1996,7 @@
       localStorage.setItem(KEY_MODEL, model);
       document.getElementById('active-model-badge').textContent = model;
       closeApiKeyModal();
-      showToast(key ? `Saved! Using ${model}.` : 'Model updated (no API key set).');
+      showToast(key ? 'Saved! Using ' + model + '.' : 'Model updated (no API key set).');
     }
     function clearApiKey() {
       localStorage.removeItem(KEY_API);
@@ -1388,12 +2008,12 @@
       const isChat = sub === 'chat';
       document.getElementById('gemini-chat-panel').classList.toggle('hidden', !isChat);
       document.getElementById('gemini-web-panel').classList.toggle('hidden', isChat);
-      document.getElementById('gemini-sub-chat-btn').className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+      document.getElementById('gemini-sub-chat-btn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ' + (
         isChat ? 'bg-gradient-to-r from-cyan-500 to-indigo-500 text-slate-950' : 'text-slate-400 hover:text-white'
-      }`;
-      document.getElementById('gemini-sub-web-btn').className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+      );
+      document.getElementById('gemini-sub-web-btn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ' + (
         !isChat ? 'bg-gradient-to-r from-cyan-500 to-indigo-500 text-slate-950' : 'text-slate-400 hover:text-white'
-      }`;
+      );
       if (!isChat) renderAIModeRecent();
     }
 
@@ -1407,74 +2027,75 @@
       const box = document.getElementById('chat-messages');
       const chats = currentUser.chats || [];
       if (!chats.length && !isChatLoading) {
-        box.innerHTML = `
-          <div class="h-full flex flex-col items-center justify-center text-center py-10 px-4 space-y-3">
-            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 border border-cyan-400/30 flex items-center justify-center shadow-lg shadow-cyan-500/10">
-              <svg class="w-8 h-8 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z" fill="rgba(34,211,238,0.2)"/></svg>
-            </div>
-            <h3 class="text-base font-bold text-white">Gemini Ready for Nava Dharani</h3>
-            <p class="text-xs text-slate-400 max-w-sm">Click <strong class="text-cyan-300">Set API Key</strong> above to connect your free Google AI Studio key—or tap the <strong class="text-white">Google AI Mode</strong> tab for instant free web answers.</p>
-          </div>`;
+        box.innerHTML =
+          '<div class="h-full flex flex-col items-center justify-center text-center py-10 px-4 space-y-3">' +
+            '<div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 border border-cyan-400/30 flex items-center justify-center shadow-lg shadow-cyan-500/10">' +
+              '<svg class="w-8 h-8 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z" fill="rgba(34,211,238,0.2)"/></svg>' +
+            '</div>' +
+            '<h3 class="text-base font-bold text-white">Gemini Ready for Nava Dharani</h3>' +
+            '<p class="text-xs text-slate-400 max-w-sm">Click <strong class="text-cyan-300">Copy Lesson Prompt</strong> above to paste into any AI at school, or connect a free API key to chat right here.</p>' +
+          '</div>';
         return;
       }
 
-      const itemsHtml = chats.map(m => {
+      const itemsHtml = chats.map(function (m) {
         if (m.role === 'user') {
-          return `
-            <div class="flex justify-end items-end gap-2.5">
-              <div class="max-w-[80%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 font-medium text-sm whitespace-pre-wrap shadow-md shadow-cyan-500/15">${escapeHtml(m.text)}</div>
-              <div class="w-7 h-7 rounded-full bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-[11px] font-bold text-cyan-200 shrink-0">${escapeHtml((currentUser.displayName || 'U')[0].toUpperCase())}</div>
-            </div>`;
+          const initial = escapeHtml((currentUser.displayName || 'U')[0].toUpperCase());
+          return '<div class="flex justify-end items-end gap-2.5">' +
+            '<div class="max-w-[80%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 font-medium text-sm whitespace-pre-wrap shadow-md shadow-cyan-500/15">' + escapeHtml(m.text) + '</div>' +
+            '<div class="w-7 h-7 rounded-full bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-[11px] font-bold text-cyan-200 shrink-0">' + initial + '</div>' +
+          '</div>';
         }
         if (m.role === 'aimode') {
-          const safeUrl = `https://www.google.com/search?q=${encodeURIComponent(m.text)}&udm=50`;
-          return `
-            <div class="flex justify-end items-end gap-2.5">
-              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="max-w-[82%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-sky-500/15 border border-sky-400/35 text-sky-100 text-sm hover:bg-sky-500/25 transition">
-                <div class="text-[10px] font-bold uppercase text-sky-300 tracking-wider mb-0.5">Google AI Mode Search ↗</div>
-                ${escapeHtml(m.text)}
-              </a>
-            </div>`;
+          const safeUrl = 'https://www.google.com/search?q=' + encodeURIComponent(m.text) + '&udm=50';
+          return '<div class="flex justify-end items-end gap-2.5">' +
+            '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" class="max-w-[82%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-sky-500/15 border border-sky-400/35 text-sky-100 text-sm hover:bg-sky-500/25 transition">' +
+              '<div class="text-[10px] font-bold uppercase text-sky-300 tracking-wider mb-0.5">Google AI Mode Search ↗</div>' +
+              escapeHtml(m.text) +
+            '</a>' +
+          '</div>';
         }
         if (m.role === 'leader') {
-          return `
-            <div class="flex justify-start items-end gap-2.5">
-              <div class="w-7 h-7 rounded-full bg-indigo-500/25 border border-indigo-400/50 flex items-center justify-center text-indigo-300 shrink-0">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              </div>
-              <div class="max-w-[80%] px-4 py-2.5 rounded-2xl rounded-bl-sm bg-indigo-500/20 border border-indigo-400/40 text-indigo-100 text-sm whitespace-pre-wrap">
-                <div class="text-[10px] font-bold text-indigo-300 uppercase mb-0.5">Leader Feedback</div>
-                ${formatRichText(m.text)}
-              </div>
-            </div>`;
+          return '<div class="flex justify-start items-end gap-2.5">' +
+            '<div class="w-7 h-7 rounded-full bg-indigo-500/25 border border-indigo-400/50 flex items-center justify-center text-indigo-300 shrink-0">' +
+              '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' +
+            '</div>' +
+            '<div class="max-w-[80%] px-4 py-2.5 rounded-2xl rounded-bl-sm bg-indigo-500/20 border border-indigo-400/40 text-indigo-100 text-sm whitespace-pre-wrap">' +
+              '<div class="text-[10px] font-bold text-indigo-300 uppercase mb-0.5">Leader Feedback</div>' +
+              formatRichText(m.text) +
+            '</div>' +
+          '</div>';
         }
-        return `
-          <div class="flex justify-start items-end gap-2.5">
-            <div class="w-7 h-7 rounded-full bg-slate-800 border border-cyan-500/35 flex items-center justify-center text-cyan-300 shrink-0">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/></svg>
-            </div>
-            <div class="max-w-[85%] px-4 py-3 rounded-2xl rounded-bl-sm bg-slate-800/90 border border-slate-700/90 text-slate-100 text-sm whitespace-pre-wrap leading-relaxed">${formatRichText(m.text)}</div>
-          </div>`;
+        return '<div class="flex justify-start items-end gap-2.5">' +
+          '<div class="w-7 h-7 rounded-full bg-slate-800 border border-cyan-500/35 flex items-center justify-center text-cyan-300 shrink-0">' +
+            '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/></svg>' +
+          '</div>' +
+          '<div class="max-w-[85%] px-4 py-3 rounded-2xl rounded-bl-sm bg-slate-800/90 border border-slate-700/90 text-slate-100 text-sm whitespace-pre-wrap leading-relaxed">' + formatRichText(m.text) + '</div>' +
+        '</div>';
       }).join('');
 
-      const loadingHtml = isChatLoading ? `
-        <div class="flex justify-start items-end gap-2.5">
-          <div class="w-7 h-7 rounded-full bg-slate-800 border border-cyan-500/35 flex items-center justify-center text-cyan-300 shrink-0">
-            <svg class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/></svg>
-          </div>
-          <div class="px-4 py-3 rounded-2xl rounded-bl-sm bg-slate-800/90 border border-slate-700 flex items-center gap-1.5">
-            <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
-          </div>
-        </div>` : '';
+      const loadingHtml = isChatLoading
+        ? '<div class="flex justify-start items-end gap-2.5">' +
+            '<div class="w-7 h-7 rounded-full bg-slate-800 border border-cyan-500/35 flex items-center justify-center text-cyan-300 shrink-0">' +
+              '<svg class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/></svg>' +
+            '</div>' +
+            '<div class="px-4 py-3 rounded-2xl rounded-bl-sm bg-slate-800/90 border border-slate-700 flex items-center gap-1.5">' +
+              '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>' +
+            '</div>' +
+          '</div>'
+        : '';
 
       box.innerHTML = itemsHtml + loadingHtml;
       box.scrollTop = box.scrollHeight;
     }
 
     function buildGeminiContents(chats) {
-      const filtered = (chats || []).filter(m => m.role === 'user' || m.role === 'model').slice(-16);
+      const filtered = (chats || []).filter(function (m) {
+        return m.role === 'user' || m.role === 'model';
+      }).slice(-16);
       const merged = [];
-      for (const m of filtered) {
+      for (let i = 0; i < filtered.length; i++) {
+        const m = filtered[i];
         const prev = merged[merged.length - 1];
         if (prev && prev.role === m.role) {
           prev.parts[0].text += '\n' + m.text;
@@ -1504,7 +2125,7 @@
       const model = localStorage.getItem(KEY_MODEL) || DEFAULT_MODEL;
       input.value = '';
       currentUser.chats = currentUser.chats || [];
-      currentUser.chats.push({ role: 'user', text, ts: Date.now() });
+      currentUser.chats.push({ role: 'user', text: text, ts: Date.now() });
       persistAll();
 
       isChatLoading = true;
@@ -1513,16 +2134,16 @@
       btn.disabled = true;
 
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
         const contents = buildGeminiContents(currentUser.chats);
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents })
+          body: JSON.stringify({ contents: contents })
         });
         const data = await res.json();
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text
-          || (data?.error?.message ? `Error: ${data.error.message}` : 'No response received from Gemini.');
+        const candidateText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+        const reply = candidateText || (data && data.error && data.error.message ? 'Error: ' + data.error.message : 'No response received from Gemini.');
         currentUser.chats.push({ role: 'model', text: reply, ts: Date.now() });
       } catch (err) {
         currentUser.chats.push({ role: 'model', text: 'Could not reach Gemini. Please check your internet connection, API key, and model ID.', ts: Date.now() });
@@ -1535,13 +2156,16 @@
     }
 
     function clearMyChat() {
-      if (!confirm('Clear your Gemini chat & AI Mode history?')) return;
-      currentUser.chats = [];
-      persistAll();
-      renderChat();
-      renderAIModeRecent();
+      openConfirmModal('Clear Chat History', 'Clear all your Gemini chat and AI Mode search logs?', function () {
+        currentUser.chats = [];
+        persistAll();
+        renderChat();
+        renderAIModeRecent();
+        showToast('Chat history cleared.');
+      });
     }
 
+    // Google AI Mode Launcher
     function openGoogleAIMode(e) {
       e.preventDefault();
       const inp = document.getElementById('ai-mode-input');
@@ -1558,7 +2182,7 @@
         persistAll();
         renderAIModeRecent();
       }
-      const url = `https://www.google.com/search?q=${encodeURIComponent(q)}&udm=50`;
+      const url = 'https://www.google.com/search?q=' + encodeURIComponent(q) + '&udm=50';
       window.open(url, '_blank', 'noopener,noreferrer');
       showToast('Opened in Google AI Mode!');
     }
@@ -1566,21 +2190,22 @@
     function renderAIModeRecent() {
       const box = document.getElementById('ai-mode-recent');
       if (!box || !currentUser) return;
-      const items = (currentUser.chats || []).filter(m => m.role === 'aimode').slice(-5).reverse();
+      const items = (currentUser.chats || []).filter(function (m) { return m.role === 'aimode'; }).slice(-5).reverse();
       if (!items.length) {
-        box.innerHTML = `<div class="text-[11px] text-slate-500 text-center">Your recent Google AI Mode searches will appear here.</div>`;
+        box.innerHTML = '<div class="text-[11px] text-slate-500 text-center">Your recent Google AI Mode searches will appear here.</div>';
         return;
       }
-      box.innerHTML = `
-        <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 mb-2">Recent Google AI Mode Searches</div>
-        <div class="space-y-1.5">
-          ${items.map(m => `
-            <a href="https://www.google.com/search?q=${encodeURIComponent(m.text)}&udm=50" target="_blank" rel="noopener noreferrer"
-              class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-800 text-xs text-slate-200 transition">
-              <span class="truncate">${escapeHtml(m.text)}</span>
-              <span class="text-cyan-300 shrink-0 ml-2">↗</span>
-            </a>`).join('')}
-        </div>`;
+      box.innerHTML =
+        '<div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 mb-2">Recent Google AI Mode Searches</div>' +
+        '<div class="space-y-1.5">' +
+        items.map(function (m) {
+          return '<a href="https://www.google.com/search?q=' + encodeURIComponent(m.text) + '&udm=50" target="_blank" rel="noopener noreferrer" ' +
+            'class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-800 text-xs text-slate-200 transition">' +
+            '<span class="truncate">' + escapeHtml(m.text) + '</span>' +
+            '<span class="text-cyan-300 shrink-0 ml-2">↗</span>' +
+          '</a>';
+        }).join('') +
+        '</div>';
     }
 
     // =========================================================
@@ -1588,47 +2213,62 @@
     // =========================================================
     function setHeadingsFilter(f) {
       headingsFilter = f;
-      ['all', 'todo', 'done'].forEach(k => {
-        const el = document.getElementById(`hfilter-${k}`);
-        if (el) el.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${k === f ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`;
+      ['all', 'todo', 'done'].forEach(function (k) {
+        const el = document.getElementById('hfilter-' + k);
+        if (el) {
+          el.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (
+            k === f ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+          );
+        }
       });
       renderHeadings();
     }
 
     function renderHeadings() {
       const list = currentUser.headings || [];
-      const done = list.filter(h => h.done).length;
+      const done = list.filter(function (h) { return h.done; }).length;
       const pct = list.length ? Math.round((done / list.length) * 100) : 0;
       document.getElementById('headings-chapter-label').textContent = currentUser.chapter || 'Assigned Tasks';
-      document.getElementById('headings-progress-text').textContent = `${done} / ${list.length} completed`;
-      document.getElementById('headings-progress-bar').style.width = `${pct}%`;
+      document.getElementById('headings-progress-text').textContent = done + ' / ' + list.length + ' completed';
+      document.getElementById('headings-progress-bar').style.width = pct + '%';
       updateRing('headings-ring-circle', 'headings-ring-pct', pct, 238.76);
 
       const container = document.getElementById('headings-list');
-      const indexed = list.map((h, i) => ({ h, i })).filter(({ h }) => {
-        if (headingsFilter === 'todo') return !h.done;
-        if (headingsFilter === 'done') return h.done;
+      const indexed = list.map(function (h, i) { return { h: h, i: i }; }).filter(function (item) {
+        if (headingsFilter === 'todo') return !item.h.done;
+        if (headingsFilter === 'done') return item.h.done;
         return true;
       });
 
       if (!indexed.length) {
-        container.innerHTML = `<div class="text-sm text-slate-400 p-5 rounded-xl bg-slate-900/60 border border-slate-800 text-center">${list.length ? 'No headings match this filter.' : 'No headings assigned yet. Ask your team leader to assign headings in the Admin Control Panel.'}</div>`;
+        container.innerHTML = '<div class="text-sm text-slate-400 p-5 rounded-xl bg-slate-900/60 border border-slate-800 text-center">' +
+          (list.length ? 'No headings match this filter.' : 'No headings assigned yet. Ask your team leader to assign headings in the Admin Control Panel.') +
+          '</div>';
         return;
       }
 
-      container.innerHTML = indexed.map(({ h, i }) => `
-        <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-900/75 border ${h.done ? 'border-emerald-500/25' : 'border-slate-800 hover:border-cyan-400/35'} cursor-pointer transition">
-          <span class="flex items-center gap-3 min-w-0">
-            <input type="checkbox" ${h.done ? 'checked' : ''} onchange="toggleHeading(${i})" class="w-4 h-4 accent-cyan-400 shrink-0" />
-            <span class="text-sm truncate ${h.done ? 'line-through text-slate-500' : 'text-slate-100'}">${escapeHtml(h.title)}</span>
-          </span>
-          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${h.done ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">${h.done ? 'Done' : 'To Do'}</span>
-        </label>
-      `).join('');
+      container.innerHTML = indexed.map(function (item) {
+        const h = item.h;
+        const i = item.i;
+        return '<label class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-900/75 border ' +
+          (h.done ? 'border-emerald-500/25' : 'border-slate-800 hover:border-cyan-400/35') +
+          ' cursor-pointer transition">' +
+          '<span class="flex items-center gap-3 min-w-0">' +
+            '<input type="checkbox" ' + (h.done ? 'checked' : '') + ' onchange="toggleHeading(' + i + ')" class="w-4 h-4 accent-cyan-400 shrink-0" />' +
+            '<span class="text-sm truncate ' + (h.done ? 'line-through text-slate-500' : 'text-slate-100') + '">' + escapeHtml(h.title) + '</span>' +
+          '</span>' +
+          '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ' +
+            (h.done ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30') +
+          '">' + (h.done ? 'Done' : 'To Do') + '</span>' +
+        '</label>';
+      }).join('');
     }
 
     function toggleHeading(idx) {
       currentUser.headings[idx].done = !currentUser.headings[idx].done;
+      if (currentUser.headings[idx].done) {
+        spawnSparkBurst(window.innerWidth * 0.5, window.innerHeight * 0.35);
+      }
       persistAll();
       renderHeadings();
     }
@@ -1644,50 +2284,71 @@
 
     function renderNotepad() {
       ensureUserNotes(currentUser);
-      if (!npActiveTabId || !currentUser.notes.some(n => n.id === npActiveTabId)) {
+      if (!npActiveTabId || !currentUser.notes.some(function (n) { return n.id === npActiveTabId; })) {
         npActiveTabId = currentUser.notes[0].id;
       }
       const strip = document.getElementById('np-tab-strip');
-      strip.innerHTML = currentUser.notes.map(n => {
+      strip.innerHTML = currentUser.notes.map(function (n) {
         const active = n.id === npActiveTabId;
-        return `
-          <div data-tab-id="${escapeHtml(n.id)}" onclick="npSelectTab(this.dataset.tabId)" ondblclick="npRenameTab(this.dataset.tabId)"
-            class="group flex items-center gap-2 px-3 py-1.5 rounded-t-lg text-xs cursor-pointer select-none transition border-t border-x ${
-              active ? 'bg-slate-900 text-white border-cyan-500/40' : 'bg-slate-950/60 text-slate-400 border-transparent hover:bg-slate-900/50'
-            }">
-            <span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-cyan-400' : 'bg-slate-600'}"></span>
-            <span class="max-w-[120px] truncate">${escapeHtml(n.title)}</span>
-            <button data-close-id="${escapeHtml(n.id)}" onclick="event.stopPropagation(); npCloseTab(this.dataset.closeId)" class="text-slate-500 hover:text-rose-400 font-bold">×</button>
-          </div>`;
+        return '<div data-tab-id="' + escapeHtml(n.id) + '" onclick="npSelectTab(this.dataset.tabId)" ondblclick="npOpenRenameModal(this.dataset.tabId)" ' +
+          'class="group flex items-center gap-2 px-3 py-1.5 rounded-t-lg text-xs cursor-pointer select-none transition border-t border-x ' +
+          (active ? 'bg-slate-900 text-white border-cyan-500/40' : 'bg-slate-950/60 text-slate-400 border-transparent hover:bg-slate-900/50') + '">' +
+          '<span class="w-1.5 h-1.5 rounded-full ' + (active ? 'bg-cyan-400' : 'bg-slate-600') + '"></span>' +
+          '<span class="max-w-[120px] truncate">' + escapeHtml(n.title) + '</span>' +
+          '<button data-close-id="' + escapeHtml(n.id) + '" onclick="event.stopPropagation(); npCloseTab(this.dataset.closeId)" class="text-slate-500 hover:text-rose-400 font-bold">×</button>' +
+        '</div>';
       }).join('');
 
-      const activeTab = currentUser.notes.find(n => n.id === npActiveTabId);
+      const activeTab = currentUser.notes.find(function (n) { return n.id === npActiveTabId; });
       const ed = document.getElementById('np-editor');
       ed.value = activeTab ? activeTab.content : '';
       ed.style.whiteSpace = npWordWrap ? 'pre-wrap' : 'pre';
-      ed.style.fontSize = `${npFontSize}px`;
+      ed.style.fontSize = npFontSize + 'px';
       npUpdateCounts();
     }
 
     function npSelectTab(id) { npActiveTabId = id; renderNotepad(); }
+
     function npAddTab() {
-      const n = { id: 'tab-' + Date.now(), title: `Note ${currentUser.notes.length + 1}`, content: '' };
+      const n = { id: 'tab-' + Date.now(), title: 'Note ' + (currentUser.notes.length + 1), content: '' };
       currentUser.notes.push(n);
       npActiveTabId = n.id;
       persistAll();
       renderNotepad();
     }
-    function npRenameTab(id) {
-      const n = currentUser.notes.find(x => x.id === id);
+
+    function npOpenRenameModal(id) {
+      const n = currentUser.notes.find(function (x) { return x.id === id; });
       if (!n) return;
-      const name = prompt('Rename tab:', n.title);
-      if (name && name.trim()) {
-        n.title = name.trim();
+      renameTargetTabId = id;
+      const inp = document.getElementById('rename-tab-input');
+      inp.value = n.title;
+      document.getElementById('rename-modal').classList.remove('hidden');
+      setTimeout(function () { inp.focus(); inp.select(); }, 30);
+    }
+
+    function closeRenameModal() {
+      renameTargetTabId = null;
+      document.getElementById('rename-modal').classList.add('hidden');
+    }
+
+    function submitRenameTab(e) {
+      e.preventDefault();
+      const val = document.getElementById('rename-tab-input').value.trim();
+      const n = currentUser.notes.find(function (x) { return x.id === renameTargetTabId; });
+      if (n && val) {
+        n.title = val;
         persistAll();
         renderNotepad();
+        showToast('Tab renamed to "' + val + '".');
       }
+      closeRenameModal();
     }
-    function npRenameActive() { if (npActiveTabId) npRenameTab(npActiveTabId); }
+
+    function npRenameActive() {
+      if (npActiveTabId) npOpenRenameModal(npActiveTabId);
+    }
+
     function npCloseTab(id) {
       if (currentUser.notes.length === 1) {
         currentUser.notes[0].content = '';
@@ -1695,63 +2356,76 @@
         renderNotepad();
         return;
       }
-      const n = currentUser.notes.find(x => x.id === id);
-      if (n && n.content.trim() && !confirm(`Close "${n.title}"?`)) return;
-      currentUser.notes = currentUser.notes.filter(x => x.id !== id);
-      npActiveTabId = currentUser.notes[0].id;
-      persistAll();
-      renderNotepad();
+      const n = currentUser.notes.find(function (x) { return x.id === id; });
+      const doClose = function () {
+        currentUser.notes = currentUser.notes.filter(function (x) { return x.id !== id; });
+        npActiveTabId = currentUser.notes[0].id;
+        persistAll();
+        renderNotepad();
+      };
+      if (n && n.content.trim()) {
+        openConfirmModal('Close Notepad Tab', 'Close "' + n.title + '"? Unexported text in this tab will be removed.', doClose);
+      } else {
+        doClose();
+      }
     }
+
     function npHandleInput() {
-      const n = currentUser.notes.find(x => x.id === npActiveTabId);
+      const n = currentUser.notes.find(function (x) { return x.id === npActiveTabId; });
       if (!n) return;
       n.content = document.getElementById('np-editor').value;
       document.getElementById('np-save-status').textContent = 'Saving...';
       document.getElementById('np-save-dot').className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
       clearTimeout(noteSaveTimer);
-      noteSaveTimer = setTimeout(() => {
+      noteSaveTimer = setTimeout(function () {
         persistAll();
         document.getElementById('np-save-status').textContent = 'Auto-Saved';
         document.getElementById('np-save-dot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
       }, 300);
       npUpdateCounts();
     }
+
     function npUpdateCounts() {
       const val = document.getElementById('np-editor').value;
-      document.getElementById('np-char-count').textContent = `${val.length} characters`;
+      document.getElementById('np-char-count').textContent = val.length + ' characters';
       const words = val.trim() ? val.trim().split(/\s+/).length : 0;
-      document.getElementById('np-word-count').textContent = `${words} words`;
+      document.getElementById('np-word-count').textContent = words + ' words';
       npUpdateCursor();
     }
+
     function npUpdateCursor() {
       const ed = document.getElementById('np-editor');
       const before = ed.value.slice(0, ed.selectionStart || 0).split('\n');
-      document.getElementById('np-cursor-pos').textContent = `Ln ${before.length}, Col ${before[before.length - 1].length + 1}`;
+      document.getElementById('np-cursor-pos').textContent = 'Ln ' + before.length + ', Col ' + (before[before.length - 1].length + 1);
     }
+
     function npToggleWrap() {
       npWordWrap = !npWordWrap;
-      document.getElementById('np-wrap-btn').textContent = `Wrap: ${npWordWrap ? 'On' : 'Off'}`;
+      document.getElementById('np-wrap-btn').textContent = 'Wrap: ' + (npWordWrap ? 'On' : 'Off');
       renderNotepad();
     }
+
     function npChangeFont(delta) {
       npFontSize = Math.min(24, Math.max(11, npFontSize + delta));
-      document.getElementById('np-editor').style.fontSize = `${npFontSize}px`;
+      document.getElementById('np-editor').style.fontSize = npFontSize + 'px';
     }
+
     function npCopyActive() {
       copyLink(document.getElementById('np-editor').value, 'Note copied!');
     }
+
     function npDownloadActive() {
-      const n = currentUser.notes.find(x => x.id === npActiveTabId);
+      const n = currentUser.notes.find(function (x) { return x.id === npActiveTabId; });
       if (!n) return;
       const blob = new Blob([n.content], { type: 'text/plain;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${n.title.replace(/[^a-z0-9_-]/gi, '_') || 'note'}.txt`;
+      a.download = (n.title.replace(/[^a-z0-9_-]/gi, '_') || 'note') + '.txt';
       a.click();
     }
 
     // =========================================================
-    // PROJECT DOCS + 8-CHAPTER VISUAL MAP
+    // PROJECT DOCS + 7-CHAPTER VISUAL MAP
     // =========================================================
     const colorMap = {
       cyan: 'text-cyan-300 bg-cyan-500/15 border-cyan-400/30',
@@ -1760,9 +2434,14 @@
       violet: 'text-violet-300 bg-violet-500/15 border-violet-400/30',
       emerald: 'text-emerald-300 bg-emerald-500/15 border-emerald-400/30',
       amber: 'text-amber-300 bg-amber-500/15 border-amber-400/30',
-      rose: 'text-rose-300 bg-rose-500/15 border-rose-400/30',
-      slate: 'text-slate-300 bg-slate-500/15 border-slate-400/30'
+      rose: 'text-rose-300 bg-rose-500/15 border-rose-400/30'
     };
+
+    function copySpecificChapterPrompt(chapterKey, ev) {
+      const promptText = lessonPrompts[chapterKey] || masterLeaderPrompt;
+      copyLink(promptText, 'Copied ' + chapterKey + ' prompt!');
+      if (ev && typeof ev.clientX === 'number') spawnSparkBurst(ev.clientX, ev.clientY);
+    }
 
     function renderDocs() {
       document.getElementById('doc-current-title').textContent = siteConfig.currentDocTitle;
@@ -1773,18 +2452,26 @@
       document.getElementById('doc-last-open').href = siteConfig.lastYearDocUrl;
 
       const grid = document.getElementById('chapter-map-grid');
-      grid.innerHTML = chapterCardsData.map(ch => `
-        <button data-q="${escapeHtml(ch.query)}" onclick="launchQuickAIMode(this.dataset.q)"
-          class="group text-left p-4 rounded-2xl bg-slate-900/70 hover:bg-slate-800/80 border border-slate-800 hover:border-cyan-400/40 transition space-y-2.5">
-          <div class="flex items-center justify-between">
-            <div class="w-9 h-9 rounded-xl border flex items-center justify-center ${colorMap[ch.color]}">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ch.icon}</svg>
-            </div>
-            <span class="text-[11px] mono text-slate-500 group-hover:text-cyan-300 transition">CH ${ch.num}</span>
-          </div>
-          <div class="text-xs font-bold text-slate-100 group-hover:text-white leading-snug">${escapeHtml(ch.name)}</div>
-          <div class="text-[10px] text-cyan-400/80">Research in AI Mode ↗</div>
-        </button>`).join('');
+      grid.innerHTML = chapterCardsData.map(function (ch) {
+        return '<div class="glass-card-hover p-4 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-cyan-400/40 transition flex flex-col justify-between gap-3">' +
+          '<div class="space-y-2">' +
+            '<div class="flex items-center justify-between">' +
+              '<div class="w-9 h-9 rounded-xl border flex items-center justify-center ' + colorMap[ch.color] + '">' +
+                '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' + ch.icon + '</svg>' +
+              '</div>' +
+              '<span class="text-[11px] mono text-slate-400">CH ' + ch.num + '</span>' +
+            '</div>' +
+            '<div>' +
+              '<div class="text-xs font-bold text-slate-100 leading-snug">' + escapeHtml(ch.name) + '</div>' +
+              '<div class="text-[10px] text-slate-400 mt-0.5">' + escapeHtml(ch.sub) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex gap-1.5">' +
+            '<button data-k="' + escapeHtml(ch.key) + '" onclick="copySpecificChapterPrompt(this.dataset.k, event)" class="flex-1 text-[10px] font-bold py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition">Copy Prompt</button>' +
+            '<button data-k="' + escapeHtml(ch.key) + '" onclick="launchQuickAIMode(lessonPrompts[this.dataset.k] || this.dataset.k)" class="px-2.5 text-[10px] font-semibold py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">AI ↗</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
     }
 
     // =========================================================
@@ -1799,52 +2486,53 @@
 
     function renderAdminStats() {
       const totalUsers = users.length;
-      const totalHeadings = users.reduce((s, u) => s + (u.headings || []).length, 0);
-      const doneHeadings = users.reduce((s, u) => s + (u.headings || []).filter(h => h.done).length, 0);
-      const totalChats = users.reduce((s, u) => s + (u.chats || []).length, 0);
-      const totalNotes = users.reduce((s, u) => s + (u.notes || []).length, 0);
+      const totalHeadings = users.reduce(function (s, u) { return s + (u.headings || []).length; }, 0);
+      const doneHeadings = users.reduce(function (s, u) { return s + (u.headings || []).filter(function (h) { return h.done; }).length; }, 0);
+      const totalChats = users.reduce(function (s, u) { return s + (u.chats || []).length; }, 0);
+      const totalNotes = users.reduce(function (s, u) { return s + (u.notes || []).length; }, 0);
       const pct = totalHeadings ? Math.round((doneHeadings / totalHeadings) * 100) : 0;
 
-      document.getElementById('admin-stats-grid').innerHTML = `
-        <div class="glass rounded-2xl p-4 flex items-center gap-3.5">
-          <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          </div>
-          <div><div class="text-[11px] uppercase text-slate-400 font-semibold">Team Accounts</div><div class="text-2xl font-bold text-white mono">${totalUsers}</div></div>
-        </div>
-        <div class="glass rounded-2xl p-4 flex items-center gap-3.5">
-          <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          </div>
-          <div><div class="text-[11px] uppercase text-slate-400 font-semibold">Headings Done</div><div class="text-2xl font-bold text-white mono">${doneHeadings}/${totalHeadings} <span class="text-xs text-emerald-400">(${pct}%)</span></div></div>
-        </div>
-        <div class="glass rounded-2xl p-4 flex items-center gap-3.5">
-          <div class="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          </div>
-          <div><div class="text-[11px] uppercase text-slate-400 font-semibold">AI Logs & Notes</div><div class="text-2xl font-bold text-white mono">${totalChats}</div></div>
-        </div>
-        <div class="glass rounded-2xl p-4 flex items-center gap-3.5">
-          <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-          </div>
-          <div><div class="text-[11px] uppercase text-slate-400 font-semibold">Notepad Tabs</div><div class="text-2xl font-bold text-white mono">${totalNotes}</div></div>
-        </div>`;
+      document.getElementById('admin-stats-grid').innerHTML =
+        '<div class="glass rounded-2xl p-4 flex items-center gap-3.5">' +
+          '<div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300">' +
+            '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' +
+          '</div>' +
+          '<div><div class="text-[11px] uppercase text-slate-400 font-semibold">Team Accounts</div><div class="text-2xl font-bold text-white mono">' + totalUsers + '</div></div>' +
+        '</div>' +
+        '<div class="glass rounded-2xl p-4 flex items-center gap-3.5">' +
+          '<div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300">' +
+            '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' +
+          '</div>' +
+          '<div><div class="text-[11px] uppercase text-slate-400 font-semibold">Headings Done</div><div class="text-2xl font-bold text-white mono">' + doneHeadings + '/' + totalHeadings + ' <span class="text-xs text-emerald-400">(' + pct + '%)</span></div></div>' +
+        '</div>' +
+        '<div class="glass rounded-2xl p-4 flex items-center gap-3.5">' +
+          '<div class="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-300">' +
+            '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
+          '</div>' +
+          '<div><div class="text-[11px] uppercase text-slate-400 font-semibold">AI Logs &amp; Notes</div><div class="text-2xl font-bold text-white mono">' + totalChats + '</div></div>' +
+        '</div>' +
+        '<div class="glass rounded-2xl p-4 flex items-center gap-3.5">' +
+          '<div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">' +
+            '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>' +
+          '</div>' +
+          '<div><div class="text-[11px] uppercase text-slate-400 font-semibold">Notepad Tabs</div><div class="text-2xl font-bold text-white mono">' + totalNotes + '</div></div>' +
+        '</div>';
     }
 
     function switchAdminTab(tab) {
       activeAdminTab = tab;
-      ['users', 'monitor', 'docs'].forEach(t => {
-        document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tab);
+      ['users', 'prompts', 'monitor', 'docs'].forEach(function (t) {
+        document.getElementById('admin-tab-' + t).classList.toggle('hidden', t !== tab);
       });
-      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+      document.querySelectorAll('.admin-tab-btn').forEach(function (btn) {
         const active = btn.dataset.adminTab === tab;
-        btn.className = `admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap ${
+        btn.className = 'admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap ' + (
           active ? 'border-indigo-400 text-indigo-300' : 'border-transparent text-slate-400 hover:text-white'
-        }`;
+        );
       });
       renderAdminStats();
       if (tab === 'users') renderAdminUsers();
+      if (tab === 'prompts') renderAdminPrompts();
       if (tab === 'monitor') renderMonitor();
       if (tab === 'docs') renderAdminConfigForm();
     }
@@ -1857,31 +2545,30 @@
 
     function renderAdminUsers() {
       const tbody = document.getElementById('admin-users-tbody');
-      tbody.innerHTML = users.map(u => {
+      tbody.innerHTML = users.map(function (u) {
         const hCount = (u.headings || []).length;
-        const hDone = (u.headings || []).filter(h => h.done).length;
+        const hDone = (u.headings || []).filter(function (h) { return h.done; }).length;
         const pct = hCount ? Math.round((hDone / hCount) * 100) : 0;
         const pw = showDirPasswords ? escapeHtml(u.password) : '••••••';
         const isProtected = u.username === 'eekshith';
-        return `
-          <tr class="hover:bg-slate-900/50 transition">
-            <td class="px-5 py-3 font-semibold text-white">${escapeHtml(u.displayName)}</td>
-            <td class="px-5 py-3 text-cyan-300 mono text-xs">${escapeHtml(u.username)}</td>
-            <td class="px-5 py-3 text-slate-300 mono text-xs">${pw}</td>
-            <td class="px-5 py-3"><span class="text-[11px] font-bold px-2 py-0.5 rounded-full uppercase ${u.role === 'admin' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-300'}">${u.role}</span></td>
-            <td class="px-5 py-3 text-slate-300 text-xs">${escapeHtml(u.chapter || '—')}</td>
-            <td class="px-5 py-3">
-              <div class="flex items-center gap-2 min-w-[90px]">
-                <div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400" style="width:${pct}%"></div></div>
-                <span class="text-[11px] mono text-slate-300">${hDone}/${hCount}</span>
-              </div>
-            </td>
-            <td class="px-5 py-3 text-right space-x-1.5 whitespace-nowrap">
-              <button data-u="${escapeHtml(u.username)}" onclick="openHeadingsModal(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 transition">Headings</button>
-              <button data-u="${escapeHtml(u.username)}" onclick="jumpToMonitor(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 transition">See Gemini</button>
-              ${isProtected ? '' : `<button data-u="${escapeHtml(u.username)}" onclick="deleteUser(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">Delete</button>`}
-            </td>
-          </tr>`;
+        return '<tr class="hover:bg-slate-900/50 transition">' +
+          '<td class="px-5 py-3 font-semibold text-white">' + escapeHtml(u.displayName) + '</td>' +
+          '<td class="px-5 py-3 text-cyan-300 mono text-xs">' + escapeHtml(u.username) + '</td>' +
+          '<td class="px-5 py-3 text-slate-300 mono text-xs">' + pw + '</td>' +
+          '<td class="px-5 py-3"><span class="text-[11px] font-bold px-2 py-0.5 rounded-full uppercase ' + (u.role === 'admin' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-300') + '">' + escapeHtml(u.role) + '</span></td>' +
+          '<td class="px-5 py-3 text-slate-300 text-xs">' + escapeHtml(u.chapter || '—') + '</td>' +
+          '<td class="px-5 py-3">' +
+            '<div class="flex items-center gap-2 min-w-[90px]">' +
+              '<div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400" style="width:' + pct + '%"></div></div>' +
+              '<span class="text-[11px] mono text-slate-300">' + hDone + '/' + hCount + '</span>' +
+            '</div>' +
+          '</td>' +
+          '<td class="px-5 py-3 text-right space-x-1.5 whitespace-nowrap">' +
+            '<button data-u="' + escapeHtml(u.username) + '" onclick="openHeadingsModal(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 transition">Headings</button>' +
+            '<button data-u="' + escapeHtml(u.username) + '" onclick="jumpToMonitor(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 transition">See Gemini</button>' +
+            (isProtected ? '' : '<button data-u="' + escapeHtml(u.username) + '" onclick="deleteUser(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition">Delete</button>') +
+          '</td>' +
+        '</tr>';
       }).join('');
     }
 
@@ -1890,13 +2577,18 @@
       const displayName = document.getElementById('new-user-name').value.trim();
       const username = document.getElementById('new-user-username').value.trim().toLowerCase().replace(/\s+/g, '');
       const password = document.getElementById('new-user-password').value;
-      const chapter = document.getElementById('new-user-chapter').value.trim();
+      const chapter = document.getElementById('new-user-chapter').value;
       const role = document.getElementById('new-user-role').value;
       if (!username || getUser(username)) {
-        return showToast('Username already exists or is invalid.');
+        showToast('Username already exists or is invalid.');
+        return;
       }
       users.push({
-        username, password, displayName, role, chapter,
+        username: username,
+        password: password,
+        displayName: displayName,
+        role: role,
+        chapter: chapter,
         headings: [],
         chats: [],
         notes: [{ id: 'tab-1', title: 'Notes 1', content: '' }]
@@ -1905,23 +2597,64 @@
       e.target.reset();
       renderAdminStats();
       renderAdminUsers();
-      showToast(`Added ${displayName}!`);
+      showToast('Added ' + displayName + ' (' + chapter + ')!');
     }
 
     function deleteUser(username) {
       if (username === 'eekshith') return;
-      if (!confirm(`Delete account "${username}"?`)) return;
-      users = users.filter(u => u.username !== username);
-      persistAll();
-      renderAdminStats();
-      renderAdminUsers();
+      openConfirmModal('Delete User Account', 'Are you sure you want to delete "' + username + '" and their local notes?', function () {
+        users = users.filter(function (u) { return u.username !== username; });
+        persistAll();
+        renderAdminStats();
+        renderAdminUsers();
+        showToast('Account deleted.');
+      });
     }
 
+    // ADMIN TAB: LESSON PROMPTS EDITOR (Ch 1–7)
+    function renderAdminPrompts() {
+      const container = document.getElementById('admin-prompts-list');
+      const keys = Object.keys(defaultLessonPrompts);
+      container.innerHTML = keys.map(function (key, idx) {
+        const val = lessonPrompts[key] || defaultLessonPrompts[key];
+        return '<div class="glass rounded-2xl p-4 space-y-3">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<h4 class="text-sm font-bold text-cyan-300">' + escapeHtml(key) + '</h4>' +
+            '<button data-k="' + escapeHtml(key) + '" onclick="copySpecificChapterPrompt(this.dataset.k, event)" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Copy</button>' +
+          '</div>' +
+          '<textarea id="prompt-edit-' + idx + '" rows="6" class="w-full p-3 rounded-xl bg-slate-950/90 border border-slate-700 text-slate-200 text-xs leading-relaxed focus:border-cyan-400 focus:outline-none">' + escapeHtml(val) + '</textarea>' +
+          '<div class="flex justify-end">' +
+            '<button data-k="' + escapeHtml(key) + '" data-i="' + idx + '" onclick="saveSingleLessonPrompt(this.dataset.k, this.dataset.i)" class="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">Save Prompt</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function saveSingleLessonPrompt(key, idx) {
+      const ta = document.getElementById('prompt-edit-' + idx);
+      if (!ta) return;
+      lessonPrompts[key] = ta.value.trim() || defaultLessonPrompts[key];
+      persistAll();
+      updateLessonPromptDisplays();
+      showToast('Saved prompt for ' + key + '!');
+    }
+
+    function resetAllLessonPrompts() {
+      openConfirmModal('Reset Lesson Prompts', 'Restore all Chapters 1–7 prompts to the exact Nava Dharani 2026 index defaults?', function () {
+        lessonPrompts = deepClone(defaultLessonPrompts);
+        persistAll();
+        renderAdminPrompts();
+        updateLessonPromptDisplays();
+        showToast('All Chapter 1–7 prompts reset to defaults!');
+      });
+    }
+
+    // HEADINGS MODAL
     function openHeadingsModal(username) {
       headingsModalUsername = username;
       const u = getUser(username);
       if (!u) return;
-      document.getElementById('headings-modal-title').textContent = `Assign Headings — ${u.displayName}`;
+      document.getElementById('headings-modal-title').textContent = 'Assign Headings — ' + u.displayName;
       renderHeadingsModalList();
       document.getElementById('headings-modal').classList.remove('hidden');
     }
@@ -1934,12 +2667,13 @@
       const u = getUser(headingsModalUsername);
       const list = u.headings || [];
       document.getElementById('headings-modal-list').innerHTML = list.length
-        ? list.map((h, i) => `
-          <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-sm">
-            <span class="${h.done ? 'line-through text-slate-500' : 'text-slate-200'}">${escapeHtml(h.title)}</span>
-            <button onclick="removeHeadingFromUser(${i})" class="text-xs text-rose-400 hover:text-rose-300">Remove</button>
-          </div>`).join('')
-        : `<div class="text-xs text-slate-500">No headings assigned yet.</div>`;
+        ? list.map(function (h, i) {
+            return '<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-sm">' +
+              '<span class="' + (h.done ? 'line-through text-slate-500' : 'text-slate-200') + '">' + escapeHtml(h.title) + '</span>' +
+              '<button onclick="removeHeadingFromUser(' + i + ')" class="text-xs text-rose-400 hover:text-rose-300">Remove</button>' +
+            '</div>';
+          }).join('')
+        : '<div class="text-xs text-slate-500">No headings assigned yet.</div>';
     }
     function addHeadingToUser(e) {
       e.preventDefault();
@@ -1959,6 +2693,7 @@
       renderHeadingsModalList();
     }
 
+    // LIVE MONITOR
     function jumpToMonitor(username) {
       mirrorSelectedUsername = username;
       mirrorActiveTabId = null;
@@ -1967,76 +2702,77 @@
 
     function renderMonitor() {
       if (!mirrorSelectedUsername || !getUser(mirrorSelectedUsername)) {
-        mirrorSelectedUsername = users[0]?.username || null;
+        mirrorSelectedUsername = users[0] ? users[0].username : null;
       }
 
-      document.getElementById('monitor-overview-grid').innerHTML = users.map(u => {
+      document.getElementById('monitor-overview-grid').innerHTML = users.map(function (u) {
         const hList = u.headings || [];
-        const hDone = hList.filter(h => h.done).length;
+        const hDone = hList.filter(function (h) { return h.done; }).length;
         const pct = hList.length ? Math.round((hDone / hList.length) * 100) : 0;
         const lastMsg = (u.chats || []).slice(-1)[0];
         const selected = u.username === mirrorSelectedUsername;
-        return `
-          <button data-u="${escapeHtml(u.username)}" onclick="mirrorSelectedUsername=this.dataset.u; mirrorActiveTabId=null; renderMonitor();"
-            class="text-left glass rounded-2xl p-4 transition border ${selected ? 'border-cyan-400/70 shadow-lg shadow-cyan-500/15' : 'border-slate-800 hover:border-slate-600'}">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <div class="min-w-0">
-                <div class="text-sm font-bold text-white truncate">${escapeHtml(u.displayName)}</div>
-                <div class="text-[11px] text-cyan-300 truncate">${escapeHtml(u.chapter || u.role)}</div>
-              </div>
-              <div class="relative w-10 h-10 shrink-0">
-                <svg class="w-10 h-10 -rotate-90" viewBox="0 0 40 40">
-                  <circle cx="20" cy="20" r="16" fill="none" stroke="#1e293b" stroke-width="3.5"/>
-                  <circle cx="20" cy="20" r="16" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="100.53" stroke-dashoffset="${(100.53 * (1 - pct / 100)).toFixed(2)}"/>
-                </svg>
-                <span class="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-white mono">${pct}%</span>
-              </div>
-            </div>
-            <div class="text-[11px] text-slate-400 truncate">${lastMsg ? `${escapeHtml(lastMsg.role)}: ${escapeHtml(lastMsg.text)}` : 'No Gemini / AI Mode activity yet'}</div>
-          </button>`;
+        return '<button data-u="' + escapeHtml(u.username) + '" onclick="mirrorSelectedUsername=this.dataset.u; mirrorActiveTabId=null; renderMonitor();" ' +
+          'class="text-left glass rounded-2xl p-4 transition border ' + (selected ? 'border-cyan-400/70 shadow-lg shadow-cyan-500/15' : 'border-slate-800 hover:border-slate-600') + '">' +
+          '<div class="flex items-center justify-between gap-2 mb-2">' +
+            '<div class="min-w-0">' +
+              '<div class="text-sm font-bold text-white truncate">' + escapeHtml(u.displayName) + '</div>' +
+              '<div class="text-[11px] text-cyan-300 truncate">' + escapeHtml(u.chapter || u.role) + '</div>' +
+            '</div>' +
+            '<div class="relative w-10 h-10 shrink-0">' +
+              '<svg class="w-10 h-10 -rotate-90" viewBox="0 0 40 40">' +
+                '<circle cx="20" cy="20" r="16" fill="none" stroke="#1e293b" stroke-width="3.5"/>' +
+                '<circle cx="20" cy="20" r="16" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="100.53" stroke-dashoffset="' + (100.53 * (1 - pct / 100)).toFixed(2) + '"/>' +
+              '</svg>' +
+              '<span class="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-white mono">' + pct + '%</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="text-[11px] text-slate-400 truncate">' + (lastMsg ? escapeHtml(lastMsg.role) + ': ' + escapeHtml(lastMsg.text) : 'No Gemini / AI Mode activity yet') + '</div>' +
+        '</button>';
       }).join('');
 
-      const pills = document.getElementById('monitor-student-pills');
-      pills.innerHTML = users.map(u => `
-        <button data-u="${escapeHtml(u.username)}" onclick="mirrorSelectedUsername=this.dataset.u; mirrorActiveTabId=null; renderMonitor();"
-          class="px-3 py-1.5 rounded-full text-xs font-semibold transition ${
-            u.username === mirrorSelectedUsername ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-          }">${escapeHtml(u.displayName)}</button>
-      `).join('');
+      document.getElementById('monitor-student-pills').innerHTML = users.map(function (u) {
+        return '<button data-u="' + escapeHtml(u.username) + '" onclick="mirrorSelectedUsername=this.dataset.u; mirrorActiveTabId=null; renderMonitor();" ' +
+          'class="px-3 py-1.5 rounded-full text-xs font-semibold transition ' +
+          (u.username === mirrorSelectedUsername ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700') + '">' +
+          escapeHtml(u.displayName) + '</button>';
+      }).join('');
 
       const u = getUser(mirrorSelectedUsername);
       if (!u) return;
-      document.getElementById('monitor-selected-title').textContent = `Viewing: ${u.displayName}`;
-      document.getElementById('monitor-selected-sub').textContent = `${u.chapter || 'Team Member'} • ${(u.chats || []).length} messages • ${(u.notes || []).length} notepad tabs`;
+      document.getElementById('monitor-selected-title').textContent = 'Viewing: ' + u.displayName;
+      document.getElementById('monitor-selected-sub').textContent = (u.chapter || 'Team Member') + ' • ' + (u.chats || []).length + ' messages • ' + (u.notes || []).length + ' notepad tabs';
 
       const cbox = document.getElementById('monitor-chat-box');
       const chats = u.chats || [];
       cbox.innerHTML = chats.length
-        ? chats.map(m => {
+        ? chats.map(function (m) {
             const cls = m.role === 'user' ? 'bg-cyan-500/15 border border-cyan-500/25 text-cyan-100'
               : m.role === 'aimode' ? 'bg-sky-500/15 border border-sky-400/30 text-sky-100'
               : m.role === 'leader' ? 'bg-indigo-500/20 border border-indigo-500/35 text-indigo-100'
               : 'bg-slate-900 border border-slate-800 text-slate-200';
-            return `<div class="p-2.5 rounded-lg ${cls} text-xs whitespace-pre-wrap"><strong class="uppercase text-[10px] opacity-75 block mb-0.5">${escapeHtml(m.role)}</strong>${escapeHtml(m.text)}</div>`;
+            return '<div class="p-2.5 rounded-lg ' + cls + ' text-xs whitespace-pre-wrap"><strong class="uppercase text-[10px] opacity-75 block mb-0.5">' + escapeHtml(m.role) + '</strong>' + escapeHtml(m.text) + '</div>';
           }).join('')
-        : `<div class="text-xs text-slate-500 text-center py-8">No Gemini or AI Mode messages yet.</div>`;
+        : '<div class="text-xs text-slate-500 text-center py-8">No Gemini or AI Mode messages yet.</div>';
 
       ensureUserNotes(u);
-      if (!mirrorActiveTabId || !u.notes.some(n => n.id === mirrorActiveTabId)) {
+      if (!mirrorActiveTabId || !u.notes.some(function (n) { return n.id === mirrorActiveTabId; })) {
         mirrorActiveTabId = u.notes[0].id;
       }
-      document.getElementById('monitor-np-tabs').innerHTML = u.notes.map(n => `
-        <button data-t="${escapeHtml(n.id)}" onclick="mirrorActiveTabId=this.dataset.t; renderMonitor();"
-          class="px-2 py-0.5 rounded text-[10px] whitespace-nowrap ${n.id === mirrorActiveTabId ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'}">${escapeHtml(n.title)}</button>
-      `).join('');
-      const activeNote = u.notes.find(n => n.id === mirrorActiveTabId);
-      document.getElementById('monitor-np-content').textContent = activeNote?.content || '(Empty note)';
+      document.getElementById('monitor-np-tabs').innerHTML = u.notes.map(function (n) {
+        return '<button data-t="' + escapeHtml(n.id) + '" onclick="mirrorActiveTabId=this.dataset.t; renderMonitor();" ' +
+          'class="px-2 py-0.5 rounded text-[10px] whitespace-nowrap ' +
+          (n.id === mirrorActiveTabId ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white') + '">' +
+          escapeHtml(n.title) + '</button>';
+      }).join('');
+
+      const activeNote = u.notes.find(function (n) { return n.id === mirrorActiveTabId; });
+      document.getElementById('monitor-np-content').textContent = (activeNote && activeNote.content) ? activeNote.content : '(Empty note)';
 
       const hList = u.headings || [];
-      const hDone = hList.filter(h => h.done).length;
+      const hDone = hList.filter(function (h) { return h.done; }).length;
       const pct = hList.length ? Math.round((hDone / hList.length) * 100) : 0;
-      document.getElementById('monitor-headings-summary').textContent = `Headings completed: ${hDone} / ${hList.length} (${pct}%)`;
-      document.getElementById('monitor-headings-bar').style.width = `${pct}%`;
+      document.getElementById('monitor-headings-summary').textContent = 'Headings completed: ' + hDone + ' / ' + hList.length + ' (' + pct + '%)';
+      document.getElementById('monitor-headings-bar').style.width = pct + '%';
     }
 
     function sendLeaderFeedback(e) {
@@ -2050,25 +2786,32 @@
       persistAll();
       renderAdminStats();
       renderMonitor();
-      showToast(`Sent note to ${u.displayName}!`);
+      showToast('Sent note to ' + u.displayName + '!');
     }
+
     function exportMonitorChat() {
       const u = getUser(mirrorSelectedUsername);
       if (!u) return;
-      const text = (u.chats || []).map(m => `[${m.role.toUpperCase()}]\n${m.text}\n`).join('\n---\n');
+      const text = (u.chats || []).map(function (m) {
+        return '[' + m.role.toUpperCase() + ']\n' + m.text + '\n';
+      }).join('\n---\n');
       const blob = new Blob([text || 'No messages'], { type: 'text/plain;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${u.username}_gemini_chat.txt`;
+      a.download = u.username + '_gemini_chat.txt';
       a.click();
     }
+
     function clearMonitorChat() {
       const u = getUser(mirrorSelectedUsername);
-      if (!u || !confirm(`Clear chat history for ${u.displayName}?`)) return;
-      u.chats = [];
-      persistAll();
-      renderAdminStats();
-      renderMonitor();
+      if (!u) return;
+      openConfirmModal('Clear Student Chat', 'Clear chat history for ' + u.displayName + '?', function () {
+        u.chats = [];
+        persistAll();
+        renderAdminStats();
+        renderMonitor();
+        showToast('Cleared chat for ' + u.displayName + '.');
+      });
     }
 
     function renderAdminConfigForm() {
@@ -2079,6 +2822,7 @@
       document.getElementById('cfg-last-url').value = siteConfig.lastYearDocUrl;
       document.getElementById('cfg-last-desc').value = siteConfig.lastYearDocDesc;
     }
+
     function saveSiteConfig(e) {
       e.preventDefault();
       siteConfig.currentDocTitle = document.getElementById('cfg-current-title').value.trim();
@@ -2092,10 +2836,12 @@
     }
 
     // =========================================================
-    // BOOTSTRAP
+    // BOOTSTRAP ON WINDOW LOAD
     // =========================================================
-    (function init() {
-      const savedSession = sessionStorage.getItem(SESSION_USER);
+    window.onload = function () {
+      initUltraWebGL();
+      let savedSession = null;
+      try { savedSession = sessionStorage.getItem(SESSION_USER); } catch (e) {}
       if (savedSession) {
         const u = getUser(savedSession);
         if (u) {
@@ -2105,7 +2851,7 @@
         }
       }
       showView('login-view');
-    })();
+    };
   </script>
 </body>
 </html>
