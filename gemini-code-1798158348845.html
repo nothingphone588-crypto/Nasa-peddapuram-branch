@@ -1,0 +1,35 @@
+<!-- VIDEOS -->
+<section id="pane-videos" class="hub-pane hidden space-y-5">
+  <div class="glass rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap gap-2">
+      <button type="button" onclick="playRecording(0)" class="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs">
+        ▶ Recording 1 (Ch. 2)
+      </button>
+      <button type="button" onclick="playRecording(1)" class="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold hover:border-cyan-400">
+        ▶ Recording 2 (Front Matter &amp; Ch. 1)
+      </button>
+      <button type="button" onclick="playRecording(2)" class="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold hover:border-cyan-400">
+        ▶ Recording 3 (Life, Ops &amp; Trade)
+      </button>
+    </div>
+    <div class="flex gap-2">
+      <button type="button" onclick="document.getElementById('rec-frame').requestFullscreen?.()" class="px-4 py-2 rounded-xl bg-slate-900 border border-cyan-400/50 text-cyan-300 text-xs font-bold">
+        ⛶ Full Screen Video
+      </button>
+      <a href="https://gemini.google.com/" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 text-xs font-bold">
+        Open Gemini ↗
+      </a>
+    </div>
+  </div>
+
+  <div class="glass rounded-2xl p-4">
+    <div class="text-sm font-bold text-cyan-300 mb-2" id="rec-title">Recording 1 — Ch. 2 Structure</div>
+    <iframe
+      id="rec-frame"
+      class="w-full h-[520px] rounded-xl border border-slate-700 bg-slate-950"
+      src=""
+      allow="autoplay; fullscreen"
+      allowfullscreen>
+    </iframe>
+  </div>
+</section>
