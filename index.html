@@ -1472,6 +1472,29 @@
     </div>
   </div>
 
+  <!-- MODAL: OWNER PASSWORD SECURITY CODE -->
+  <div id="owner-code-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm glass rounded-2xl p-6 space-y-4 anim-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Security Code Required</h3>
+        <button type="button" onclick="closeOwnerCodeModal()" class="text-slate-400 hover:text-white text-xl leading-none px-1">×</button>
+      </div>
+      <p class="text-xs text-slate-400">Enter the owner security code to view N. Eekshith's password.</p>
+      <form onsubmit="submitOwnerCode(event)" class="space-y-4">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">Access Code</label>
+          <input id="owner-code-input" type="password" required autocomplete="off" placeholder="Enter code..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm mono focus:border-cyan-400 focus:outline-none" />
+        </div>
+        <p id="owner-code-result" class="hidden text-xs font-mono text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2"></p>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeOwnerCodeModal()" class="text-xs px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancel</button>
+          <button type="submit" class="text-xs px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition">Verify</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     // =========================================================
     // FIREBASE FIRESTORE CLOUD SYNC (nava-dharani-portal)
@@ -2236,6 +2259,9 @@
     let confirmCallback = null;
     let renameTargetTabId = null;
     let passwordModalUsername = null;
+    const OWNER_PW_CODE = '5079677';
+    let ownerPwUnlocked = false;
+    let ownerCodePendingAction = 'view';
 
     function saveLocalOnly() {
       try {
@@ -2427,6 +2453,10 @@
 
     function logout() {
       currentUser = null;
+      ownerPwUnlocked = false;
+      showDirPasswords = false;
+      const pwToggleBtn = document.getElementById('toggle-pw-btn');
+      if (pwToggleBtn) pwToggleBtn.textContent = 'Show Passwords';
       try { sessionStorage.removeItem(SESSION_USER); } catch (ex) {}
       document.getElementById('login-form').reset();
       showView('login-view');
@@ -3234,18 +3264,28 @@
     function renderAdminUsers() {
       const tbody = document.getElementById('admin-users-tbody');
       if (!tbody) return;
+      const ownerOnly = isSuperAdmin(currentUser);
       tbody.innerHTML = users.map(function (u) {
         const hCount = (u.headings || []).length;
         const hDone = (u.headings || []).filter(function (h) { return h.done; }).length;
         const pct = hCount ? Math.round((hDone / hCount) * 100) : 0;
-        const pw = showDirPasswords ? escapeHtml(u.password) : '••••••';
         const isProtected = u.username.toLowerCase() === 'eekshith';
         const isAdmin = u.role === 'admin';
-        const ownerOnly = isSuperAdmin(currentUser);
+        let pwHtml = showDirPasswords ? escapeHtml(u.password) : '••••••';
+        if (isProtected && !ownerOnly) {
+          if (ownerPwUnlocked) {
+            pwHtml = '<span>' + escapeHtml(u.password) + '</span>' +
+              '<button type="button" onclick="lockOwnerPassword()" class="ml-1.5 text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Lock</button>';
+          } else {
+            const maskedLabel = showDirPasswords ? '<span class="text-slate-400">idk</span>' : '<span>••••••</span>';
+            pwHtml = maskedLabel +
+              '<button type="button" onclick="openOwnerCodeModal(\'view\')" class="ml-1.5 text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 transition">Unlock</button>';
+          }
+        }
         return '<tr class="hover:bg-slate-900/50 transition">' +
           '<td class="px-5 py-3 font-semibold text-white">' + escapeHtml(u.displayName) + '</td>' +
           '<td class="px-5 py-3 text-cyan-300 mono text-xs">' + escapeHtml(u.username) + '</td>' +
-          '<td class="px-5 py-3 text-slate-300 mono text-xs">' + pw + '</td>' +
+          '<td class="px-5 py-3 text-slate-300 mono text-xs">' + pwHtml + '</td>' +
           '<td class="px-5 py-3"><span class="text-[11px] font-bold px-2 py-0.5 rounded-full uppercase ' + (isAdmin ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-300') + '">' + escapeHtml(u.role) + '</span></td>' +
           '<td class="px-5 py-3 text-slate-300 text-xs">' + escapeHtml(u.chapter || '—') + '</td>' +
           '<td class="px-5 py-3"><span class="text-[11px] mono text-slate-300">' + hDone + '/' + hCount + ' (' + pct + '%)</span></td>' +
@@ -3350,67 +3390,61 @@
       });
     }
 
-    // HEADINGS MODAL + CH 1–7 PRESETS
-    function openHeadingsModal(username) {
-      headingsModalUsername = username;
-      const u = getUser(username);
-      if (!u) return;
-      document.getElementById('headings-modal-title').textContent = 'Assign Headings — ' + u.displayName;
-      document.getElementById('headings-preset-row').innerHTML = Object.keys(chapterHeadingPresets).map(function (ch) {
-        return '<button type="button" onclick="applyHeadingPreset(\'' + ch + '\')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-cyan-500 hover:text-slate-950 border border-slate-700 text-cyan-300 transition">' + ch + '</button>';
-      }).join('');
-      renderHeadingsModalList();
-      document.getElementById('headings-modal').classList.remove('hidden');
+    // OWNER PASSWORD SECURITY CODE MODAL
+    function openOwnerCodeModal(action) {
+      ownerCodePendingAction = action || 'view';
+      const inp = document.getElementById('owner-code-input');
+      const res = document.getElementById('owner-code-result');
+      if (inp) inp.value = '';
+      if (res) {
+        res.textContent = '';
+        res.classList.add('hidden');
+      }
+      document.getElementById('owner-code-modal').classList.remove('hidden');
+      setTimeout(function () { if (inp) inp.focus(); }, 30);
     }
-    function applyHeadingPreset(chKey) {
-      const u = getUser(headingsModalUsername);
-      const preset = chapterHeadingPresets[chKey];
-      if (!u || !preset) return;
-      u.headings = u.headings || [];
-      preset.forEach(function (title, i) {
-        if (!u.headings.some(function (h) { return h.title === title; })) {
-          u.headings.push({ id: chKey.replace(/\s+/g, '') + '-' + Date.now() + '-' + i, title: title, done: false });
-        }
-      });
-      persistAll();
-      renderHeadingsModalList();
-      showToast('Added ' + chKey + ' subheadings!');
+
+    function closeOwnerCodeModal() {
+      document.getElementById('owner-code-modal').classList.add('hidden');
     }
-    function closeHeadingsModal() {
-      document.getElementById('headings-modal').classList.add('hidden');
-      renderAdminStats(); renderAdminUsers();
+
+    function lockOwnerPassword() {
+      ownerPwUnlocked = false;
+      renderAdminUsers();
+      showToast('Owner password locked.');
     }
-    function renderHeadingsModalList() {
-      const u = getUser(headingsModalUsername);
-      const list = (u && u.headings) || [];
-      document.getElementById('headings-modal-list').innerHTML = list.length
-        ? list.map(function (h, i) {
-            return '<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-sm">' +
-              '<span class="' + (h.done ? 'line-through text-slate-500' : 'text-slate-200') + '">' + escapeHtml(h.title) + '</span>' +
-              '<button onclick="removeHeadingFromUser(' + i + ')" class="text-xs text-rose-400">Remove</button>' +
-            '</div>';
-          }).join('')
-        : '<div class="text-xs text-slate-500">No headings assigned yet.</div>';
-    }
-    function addHeadingToUser(e) {
+
+    function submitOwnerCode(e) {
       e.preventDefault();
-      const input = document.getElementById('new-heading-input');
-      const u = getUser(headingsModalUsername);
-      if (!u || !input.value.trim()) return;
-      u.headings = u.headings || [];
-      u.headings.push({ id: 'h-' + Date.now(), title: input.value.trim(), done: false });
-      input.value = '';
-      persistAll(); renderHeadingsModalList();
-    }
-    function removeHeadingFromUser(idx) {
-      const u = getUser(headingsModalUsername);
-      if (!u) return;
-      u.headings.splice(idx, 1);
-      persistAll(); renderHeadingsModalList();
+      const inp = document.getElementById('owner-code-input');
+      const res = document.getElementById('owner-code-result');
+      const entered = (inp ? inp.value : '').trim();
+      if (entered === OWNER_PW_CODE) {
+        ownerPwUnlocked = true;
+        closeOwnerCodeModal();
+        renderAdminUsers();
+        if (ownerCodePendingAction === 'password') {
+          openPasswordModal(SUPER_ADMIN_USERNAME);
+        } else {
+          showToast('Code accepted.');
+        }
+      } else {
+        ownerPwUnlocked = false;
+        if (res) {
+          res.textContent = 'idk';
+          res.classList.remove('hidden');
+        }
+        if (inp) { inp.value = ''; inp.focus(); }
+      }
     }
 
     // PASSWORD MODAL
     function openPasswordModal(username) {
+      const target = String(username || '').toLowerCase();
+      if (target === SUPER_ADMIN_USERNAME && !isSuperAdmin(currentUser) && !ownerPwUnlocked) {
+        openOwnerCodeModal('password');
+        return;
+      }
       passwordModalUsername = username;
       const u = getUser(username);
       if (!u) return;
@@ -3424,8 +3458,14 @@
     function submitChangePassword(e) {
       e.preventDefault();
       const u = getUser(passwordModalUsername);
+      if (!u) return;
+      if (u.username.toLowerCase() === SUPER_ADMIN_USERNAME && !isSuperAdmin(currentUser) && !ownerPwUnlocked) {
+        closePasswordModal();
+        openOwnerCodeModal('password');
+        return;
+      }
       const newPw = document.getElementById('change-password-input').value;
-      if (!u || !newPw) return;
+      if (!newPw) return;
       u.password = newPw;
       persistAll();
       closePasswordModal();
