@@ -1048,7 +1048,12 @@
         <div class="glass rounded-3xl p-5 grid md:grid-cols-12 gap-5">
           <div id="teamchat-rooms" class="md:col-span-4 space-y-1.5 max-h-[460px] overflow-y-auto pr-1"></div>
           <div class="md:col-span-8 flex flex-col">
-            <div id="teamchat-title" class="text-sm font-bold text-cyan-300 mb-2"># Everyone (Team Chat)</div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div id="teamchat-title" class="text-sm font-bold text-cyan-300"># Everyone (Team Chat)</div>
+              <button id="teamchat-owner-audit-btn" type="button" onclick="openOwnerAllChats()" class="hidden text-[11px] font-bold px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 transition">
+                🔒 Owner: View All Chats &amp; DMs
+              </button>
+            </div>
             <div id="teamchat-feed" class="h-80 overflow-y-auto rounded-2xl bg-slate-950/80 border border-slate-800 p-4 space-y-2.5 mb-3"></div>
             <form onsubmit="sendTeamChatMsg(event)" class="flex gap-2">
               <input id="teamchat-input" type="text" required placeholder="Message everyone or your teammate..."
@@ -1196,7 +1201,8 @@
         <nav class="border-b border-slate-800/80 bg-slate-950/70 px-4 sm:px-6 flex gap-2 overflow-x-auto">
           <button data-admin-tab="users" onclick="switchAdminTab('users')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-indigo-400 text-indigo-300 whitespace-nowrap">Users &amp; Passwords</button>
           <button data-admin-tab="prompts" onclick="switchAdminTab('prompts')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 whitespace-nowrap">Lesson Prompts</button>
-          <button data-admin-tab="monitor" onclick="switchAdminTab('monitor')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 whitespace-nowrap">Live Monitor</button>
+          <button id="admin-tab-btn-monitor" data-admin-tab="monitor" onclick="switchAdminTab('monitor')" class="admin-tab-btn hidden px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 whitespace-nowrap">🔒 Live Monitor</button>
+          <button id="admin-tab-btn-allchats" data-admin-tab="allchats" onclick="switchAdminTab('allchats')" class="admin-tab-btn hidden px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-amber-300 whitespace-nowrap">🔒 All Chats &amp; DMs</button>
           <button data-admin-tab="docs" onclick="switchAdminTab('docs')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 whitespace-nowrap">Project Docs</button>
         </nav>
 
@@ -1275,6 +1281,50 @@
               </div>
               <div id="monitor-np-tabs" class="flex flex-wrap gap-1.5"></div>
               <pre id="monitor-np-content" class="h-56 overflow-y-auto p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-xs text-slate-200 whitespace-pre-wrap mono"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- Owner-Only Tab: All Team Chats, Private DMs & AI Logs (eekshith only) -->
+        <section id="admin-tab-allchats" class="hidden p-5 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="inline-flex items-center gap-2">
+                <h3 class="text-base font-bold text-white">All Chats &amp; Private DMs Vault</h3>
+                <span class="text-[10px] mono font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">Owner Only • N. Eekshith</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">Hidden from all other admins and students. View every message entered in # Everyone, all 1-on-1 DMs, and every AI chat.</p>
+            </div>
+            <button type="button" onclick="exportAllChatsBackup()" class="text-xs font-bold px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+              Export All Logs (.txt)
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input id="owner-chat-search" type="text" oninput="handleOwnerAuditSearch(this.value)" placeholder="Search any user, DM, or message text..."
+              class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+            <div class="flex flex-wrap gap-1.5">
+              <button id="audit-flt-all" type="button" onclick="setOwnerAuditFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 transition">All</button>
+              <button id="audit-flt-dm" type="button" onclick="setOwnerAuditFilter('dm')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Private DMs</button>
+              <button id="audit-flt-team" type="button" onclick="setOwnerAuditFilter('team')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition"># Everyone</button>
+              <button id="audit-flt-ai" type="button" onclick="setOwnerAuditFilter('ai')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">AI Chats</button>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-12 gap-4">
+            <div id="owner-chat-threads" class="md:col-span-5 space-y-2 max-h-[430px] overflow-y-auto pr-1"></div>
+            <div class="md:col-span-7 p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+                <div class="min-w-0">
+                  <div id="owner-chat-detail-title" class="text-sm font-bold text-cyan-300 truncate">Select a conversation</div>
+                  <div id="owner-chat-detail-sub" class="text-[11px] text-slate-400"></div>
+                </div>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="exportOwnerAuditThread()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Export</button>
+                  <button type="button" onclick="clearOwnerAuditThread()" class="text-[11px] px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 transition">Clear Thread</button>
+                </div>
+              </div>
+              <div id="owner-chat-feed" class="h-[340px] overflow-y-auto space-y-2.5 pr-1"></div>
             </div>
           </div>
         </section>
@@ -2124,6 +2174,47 @@
     }
     ensureDefaultTeamUsers(true);
 
+    // Owner-only (primary super-admin) helper & core utility functions
+    const SUPER_ADMIN_USERNAME = 'eekshith';
+    function isSuperAdmin(u) {
+      return !!(u && String(u.username || '').toLowerCase() === SUPER_ADMIN_USERNAME);
+    }
+
+    function getUser(username) {
+      const target = String(username || '').trim().toLowerCase();
+      if (!target) return null;
+      return users.find(function (u) { return String(u.username || '').toLowerCase() === target; }) || null;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast');
+      const txt = document.getElementById('toast-text');
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { box.classList.add('hidden'); }, 2800);
+    }
+
+    function copyLink(text, toastMsg) {
+      const val = String(text || '');
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = val;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(toastMsg || 'Copied!');
+      } catch (e) {
+        showToast('Could not copy automatically.');
+      }
+    }
+
     let currentUser = null;
     let activeWsTab = 'gemini';
     let activeAdminTab = 'users';
@@ -2138,6 +2229,9 @@
     let activeTeamRoom = 'everyone';
     let scheduleFilterMode = 'all';
     let activeRecordingIdx = 0;
+    let ownerAuditFilter = 'all';
+    let ownerAuditQuery = '';
+    let ownerAuditSelectedKey = 'team:everyone';
     let isChatLoading = false;
     let confirmCallback = null;
     let renameTargetTabId = null;
@@ -3015,6 +3109,8 @@
       const rooms = document.getElementById('teamchat-rooms');
       const feed = document.getElementById('teamchat-feed');
       const title = document.getElementById('teamchat-title');
+      const ownerBtn = document.getElementById('teamchat-owner-audit-btn');
+      if (ownerBtn) ownerBtn.classList.toggle('hidden', !isSuperAdmin(currentUser));
       if (!rooms || !feed) return;
       const me = currentUser ? currentUser.username : 'guest';
       let html = '<button type="button" onclick="selectTeamRoom(\'everyone\')" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition ' + (activeTeamRoom === 'everyone' ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200' : 'bg-slate-900/75 border-slate-800 text-slate-300') + '"># Everyone (Team Chat)</button>';
@@ -3040,8 +3136,10 @@
       teamChat[activeTeamRoom] = teamChat[activeTeamRoom] || [];
       teamChat[activeTeamRoom].push({
         sender: currentUser ? currentUser.displayName : 'Crew',
+        senderUsername: currentUser ? currentUser.username : 'guest',
         text: text,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        ts: Date.now()
       });
       inp.value = '';
       persistAll();
@@ -3053,44 +3151,77 @@
     // =========================================================
     function openAdminView() {
       if (!currentUser || currentUser.role !== 'admin') return;
+      const ownerOnly = isSuperAdmin(currentUser);
+      const monBtn = document.getElementById('admin-tab-btn-monitor');
+      const chatBtn = document.getElementById('admin-tab-btn-allchats');
+      if (monBtn) monBtn.classList.toggle('hidden', !ownerOnly);
+      if (chatBtn) chatBtn.classList.toggle('hidden', !ownerOnly);
       showView('admin-view');
       renderAdminStats();
       switchAdminTab('users');
     }
 
+    function openOwnerAllChats() {
+      if (!isSuperAdmin(currentUser)) return;
+      openAdminView();
+      switchAdminTab('allchats');
+    }
+
     function renderAdminStats() {
       const grid = document.getElementById('admin-stats-grid');
       if (!grid) return;
+      const ownerOnly = isSuperAdmin(currentUser);
       const totalUsers = users.length;
       const totalHeadings = users.reduce(function (s, u) { return s + (u.headings || []).length; }, 0);
       const doneHeadings = users.reduce(function (s, u) { return s + (u.headings || []).filter(function (h) { return h.done; }).length; }, 0);
-      const totalChats = users.reduce(function (s, u) { return s + (u.chats || []).length; }, 0);
+      const totalAiChats = users.reduce(function (s, u) { return s + (u.chats || []).length; }, 0);
+      const totalTeamMsgs = Object.keys(teamChat || {}).reduce(function (s, k) {
+        return s + (Array.isArray(teamChat[k]) ? teamChat[k].length : 0);
+      }, 0);
       const totalNotes = users.reduce(function (s, u) { return s + (u.notes || []).length; }, 0);
+      const schedDone = scheduleItems.filter(function (m) { return m.status === 'Done'; }).length;
       const pct = totalHeadings ? Math.round((doneHeadings / totalHeadings) * 100) : 0;
+
+      const thirdCard = ownerOnly
+        ? '<div class="glass rounded-2xl p-4 border-amber-400/30"><div class="text-[11px] uppercase text-amber-300 font-semibold">All Chats &amp; DMs</div><div class="text-2xl font-bold text-white mono">' + (totalTeamMsgs + totalAiChats) + '</div></div>'
+        : '<div class="glass rounded-2xl p-4"><div class="text-[11px] uppercase text-slate-400 font-semibold">Milestones Done</div><div class="text-2xl font-bold text-white mono">' + schedDone + '/' + scheduleItems.length + '</div></div>';
 
       grid.innerHTML =
         '<div class="glass rounded-2xl p-4"><div class="text-[11px] uppercase text-slate-400 font-semibold">Team Accounts</div><div class="text-2xl font-bold text-white mono">' + totalUsers + '</div></div>' +
         '<div class="glass rounded-2xl p-4"><div class="text-[11px] uppercase text-slate-400 font-semibold">Headings Done</div><div class="text-2xl font-bold text-white mono">' + doneHeadings + '/' + totalHeadings + ' <span class="text-xs text-emerald-400">(' + pct + '%)</span></div></div>' +
-        '<div class="glass rounded-2xl p-4"><div class="text-[11px] uppercase text-slate-400 font-semibold">AI Logs</div><div class="text-2xl font-bold text-white mono">' + totalChats + '</div></div>' +
+        thirdCard +
         '<div class="glass rounded-2xl p-4"><div class="text-[11px] uppercase text-slate-400 font-semibold">Notepad Tabs</div><div class="text-2xl font-bold text-white mono">' + totalNotes + '</div></div>';
     }
 
     function switchAdminTab(tab) {
+      const ownerOnly = isSuperAdmin(currentUser);
+      const monBtn = document.getElementById('admin-tab-btn-monitor');
+      const chatBtn = document.getElementById('admin-tab-btn-allchats');
+      if (monBtn) monBtn.classList.toggle('hidden', !ownerOnly);
+      if (chatBtn) chatBtn.classList.toggle('hidden', !ownerOnly);
+
+      if ((tab === 'monitor' || tab === 'allchats') && !ownerOnly) {
+        tab = 'users';
+      }
       activeAdminTab = tab;
-      ['users', 'prompts', 'monitor', 'docs'].forEach(function (t) {
+      ['users', 'prompts', 'monitor', 'allchats', 'docs'].forEach(function (t) {
         const el = document.getElementById('admin-tab-' + t);
         if (el) el.classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('.admin-tab-btn').forEach(function (btn) {
         const active = btn.dataset.adminTab === tab;
-        btn.className = 'admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap ' + (
-          active ? 'border-indigo-400 text-indigo-300' : 'border-transparent text-slate-400 hover:text-white'
+        const hiddenClass = ((btn.dataset.adminTab === 'monitor' || btn.dataset.adminTab === 'allchats') && !ownerOnly) ? 'hidden ' : '';
+        btn.className = 'admin-tab-btn ' + hiddenClass + 'px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap ' + (
+          active
+            ? (tab === 'allchats' ? 'border-amber-400 text-amber-300' : 'border-indigo-400 text-indigo-300')
+            : 'border-transparent text-slate-400 hover:text-white'
         );
       });
       renderAdminStats();
       if (tab === 'users') renderAdminUsers();
       if (tab === 'prompts') renderAdminPrompts();
-      if (tab === 'monitor') renderMonitor();
+      if (tab === 'monitor' && ownerOnly) renderMonitor();
+      if (tab === 'allchats' && ownerOnly) renderOwnerAllChats();
       if (tab === 'docs') renderAdminConfigForm();
     }
 
@@ -3110,6 +3241,7 @@
         const pw = showDirPasswords ? escapeHtml(u.password) : '••••••';
         const isProtected = u.username.toLowerCase() === 'eekshith';
         const isAdmin = u.role === 'admin';
+        const ownerOnly = isSuperAdmin(currentUser);
         return '<tr class="hover:bg-slate-900/50 transition">' +
           '<td class="px-5 py-3 font-semibold text-white">' + escapeHtml(u.displayName) + '</td>' +
           '<td class="px-5 py-3 text-cyan-300 mono text-xs">' + escapeHtml(u.username) + '</td>' +
@@ -3121,7 +3253,7 @@
             (isProtected ? '' : '<button data-u="' + escapeHtml(u.username) + '" onclick="toggleUserRole(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg ' + (isAdmin ? 'bg-slate-800 hover:bg-slate-700 text-slate-300' : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300') + ' transition">' + (isAdmin ? 'Make Student' : 'Make Admin') + '</button>') +
             '<button data-u="' + escapeHtml(u.username) + '" onclick="openPasswordModal(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300">Password</button>' +
             '<button data-u="' + escapeHtml(u.username) + '" onclick="openHeadingsModal(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300">Headings</button>' +
-            '<button data-u="' + escapeHtml(u.username) + '" onclick="jumpToMonitor(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-indigo-600/30 text-indigo-200">Monitor</button>' +
+            (ownerOnly ? '<button data-u="' + escapeHtml(u.username) + '" onclick="jumpToMonitor(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-indigo-600/30 text-indigo-200">Monitor</button>' : '') +
             (isProtected ? '' : '<button data-u="' + escapeHtml(u.username) + '" onclick="deleteUser(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300">Delete</button>') +
           '</td>' +
         '</tr>';
@@ -3296,14 +3428,20 @@
       if (!u || !newPw) return;
       u.password = newPw;
       persistAll();
-      if (currentUser && currentUser.username === u.username) currentUser.password = newPw;
-      closePasswordModal(); renderAdminUsers();
+      closePasswordModal();
+      renderAdminUsers();
       showToast('Password updated for ' + u.displayName + '!');
     }
 
-    // MONITOR
-    function jumpToMonitor(username) { mirrorSelectedUsername = username; mirrorActiveTabId = null; switchAdminTab('monitor'); }
+    // MONITOR (OWNER ONLY: eekshith)
+    function jumpToMonitor(username) {
+      if (!isSuperAdmin(currentUser)) return;
+      mirrorSelectedUsername = username;
+      mirrorActiveTabId = null;
+      switchAdminTab('monitor');
+    }
     function renderMonitor() {
+      if (!isSuperAdmin(currentUser)) return;
       if (!mirrorSelectedUsername || !getUser(mirrorSelectedUsername)) mirrorSelectedUsername = users[0] ? users[0].username : null;
       document.getElementById('monitor-overview-grid').innerHTML = users.map(function (u) {
         const hList = u.headings || [];
@@ -3343,6 +3481,7 @@
     }
     function sendLeaderFeedback(e) {
       e.preventDefault();
+      if (!isSuperAdmin(currentUser)) return;
       const input = document.getElementById('leader-feedback-input');
       const u = getUser(mirrorSelectedUsername);
       if (!u || !input.value.trim()) return;
@@ -3352,6 +3491,7 @@
       persistAll(); renderMonitor(); showToast('Sent note!');
     }
     function exportMonitorChat() {
+      if (!isSuperAdmin(currentUser)) return;
       const u = getUser(mirrorSelectedUsername);
       if (!u) return;
       const text = (u.chats || []).map(function (m) { return '[' + m.role.toUpperCase() + ']\n' + m.text + '\n'; }).join('\n---\n');
@@ -3360,11 +3500,221 @@
       a.download = u.username + '_chat.txt'; a.click();
     }
     function clearMonitorChat() {
+      if (!isSuperAdmin(currentUser)) return;
       const u = getUser(mirrorSelectedUsername);
       if (!u) return;
       openConfirmModal('Clear Chat', 'Clear chat for ' + u.displayName + '?', function () {
         u.chats = []; persistAll(); renderMonitor();
       });
+    }
+
+    // =========================================================
+    // OWNER-ONLY ALL CHATS & PRIVATE DMs VAULT (eekshith ONLY)
+    // =========================================================
+    function formatDmRoomLabel(roomKey) {
+      if (roomKey === 'everyone') return '# Everyone (Team Chat)';
+      const parts = String(roomKey || '').replace(/^dm_/, '').split('__');
+      const names = parts.map(function (un) {
+        const u = getUser(un);
+        return u ? u.displayName + ' (@' + u.username + ')' : '@' + un;
+      });
+      return 'DM: ' + names.join(' ↔ ');
+    }
+
+    function getAllOwnerThreads() {
+      const threads = [];
+      const roomKeys = Object.keys(teamChat || {});
+      if (roomKeys.indexOf('everyone') === -1) roomKeys.unshift('everyone');
+
+      roomKeys.forEach(function (rk) {
+        const msgs = Array.isArray(teamChat[rk]) ? teamChat[rk] : [];
+        const isDm = rk !== 'everyone' && rk.indexOf('dm_') === 0;
+        threads.push({
+          key: 'team:' + rk,
+          rawKey: rk,
+          type: isDm ? 'dm' : 'team',
+          badge: isDm ? 'PRIVATE DM' : 'TEAM CHAT',
+          title: formatDmRoomLabel(rk),
+          subtitle: msgs.length + ' message' + (msgs.length === 1 ? '' : 's'),
+          messages: msgs.map(function (m) {
+            return {
+              sender: m.sender || 'Unknown',
+              meta: m.time || '',
+              text: m.text || ''
+            };
+          })
+        });
+      });
+
+      users.forEach(function (u) {
+        const chats = Array.isArray(u.chats) ? u.chats : [];
+        threads.push({
+          key: 'ai:' + u.username,
+          rawKey: u.username,
+          type: 'ai',
+          badge: 'AI / GEMINI',
+          title: 'AI Chat — ' + u.displayName + ' (@' + u.username + ')',
+          subtitle: (u.chapter || u.role) + ' • ' + chats.length + ' entries',
+          messages: chats.map(function (m) {
+            const label = m.role === 'user' ? u.displayName : m.role === 'aimode' ? 'Google AI Mode Query' : m.role === 'leader' ? 'Leader Note' : 'Gemini AI';
+            const timeStr = m.ts ? new Date(m.ts).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+            return {
+              sender: label,
+              meta: timeStr,
+              text: m.text || ''
+            };
+          })
+        });
+      });
+
+      return threads;
+    }
+
+    function setOwnerAuditFilter(flt) {
+      if (!isSuperAdmin(currentUser)) return;
+      ownerAuditFilter = flt;
+      ['all', 'dm', 'team', 'ai'].forEach(function (k) {
+        const btn = document.getElementById('audit-flt-' + k);
+        if (btn) btn.className = 'px-3 py-1.5 rounded-lg text-xs transition ' + (k === flt ? 'font-bold bg-cyan-500 text-slate-950' : 'font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700');
+      });
+      renderOwnerAllChats();
+    }
+
+    function handleOwnerAuditSearch(val) {
+      if (!isSuperAdmin(currentUser)) return;
+      ownerAuditQuery = String(val || '').trim().toLowerCase();
+      renderOwnerAllChats();
+    }
+
+    function selectOwnerAuditThread(key) {
+      if (!isSuperAdmin(currentUser)) return;
+      ownerAuditSelectedKey = key;
+      renderOwnerAllChats();
+    }
+
+    function renderOwnerAllChats() {
+      if (!isSuperAdmin(currentUser)) return;
+      const listEl = document.getElementById('owner-chat-threads');
+      const feedEl = document.getElementById('owner-chat-feed');
+      const titleEl = document.getElementById('owner-chat-detail-title');
+      const subEl = document.getElementById('owner-chat-detail-sub');
+      if (!listEl || !feedEl) return;
+
+      const allThreads = getAllOwnerThreads();
+      const filtered = allThreads.filter(function (th) {
+        if (ownerAuditFilter !== 'all' && th.type !== ownerAuditFilter) return false;
+        if (!ownerAuditQuery) return true;
+        if (th.title.toLowerCase().indexOf(ownerAuditQuery) !== -1) return true;
+        return th.messages.some(function (m) {
+          return m.sender.toLowerCase().indexOf(ownerAuditQuery) !== -1 || m.text.toLowerCase().indexOf(ownerAuditQuery) !== -1;
+        });
+      });
+
+      if (filtered.length && !filtered.some(function (t) { return t.key === ownerAuditSelectedKey; })) {
+        ownerAuditSelectedKey = filtered[0].key;
+      }
+
+      listEl.innerHTML = filtered.length
+        ? filtered.map(function (th) {
+            const active = th.key === ownerAuditSelectedKey;
+            const badgeStyle = th.type === 'dm'
+              ? 'bg-rose-500/20 text-rose-300 border-rose-400/30'
+              : th.type === 'team'
+              ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30'
+              : 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30';
+            const lastMsg = th.messages.length ? th.messages[th.messages.length - 1].text : 'No messages yet';
+            return '<button type="button" data-k="' + escapeHtml(th.key) + '" onclick="selectOwnerAuditThread(this.dataset.k)" ' +
+              'class="w-full text-left p-3 rounded-2xl border transition ' + (active ? 'bg-cyan-500/15 border-cyan-400 shadow-lg' : 'bg-slate-900/80 border-slate-800 hover:border-slate-600') + '">' +
+              '<div class="flex items-center justify-between gap-2 mb-1">' +
+                '<span class="text-[9px] mono font-bold px-2 py-0.5 rounded-full border ' + badgeStyle + '">' + escapeHtml(th.badge) + '</span>' +
+                '<span class="text-[10px] mono text-slate-400">' + th.messages.length + ' msgs</span>' +
+              '</div>' +
+              '<div class="text-xs font-bold text-white truncate">' + escapeHtml(th.title) + '</div>' +
+              '<div class="text-[11px] text-slate-400 truncate mt-0.5">' + escapeHtml(lastMsg) + '</div>' +
+            '</button>';
+          }).join('')
+        : '<div class="text-xs text-slate-500 text-center py-8">No matching conversations found.</div>';
+
+      const selected = filtered.find(function (t) { return t.key === ownerAuditSelectedKey; });
+      if (!selected) {
+        titleEl.textContent = 'No conversation selected';
+        subEl.textContent = '';
+        feedEl.innerHTML = '<div class="text-xs text-slate-500 text-center py-10">Pick a thread on the left to inspect messages.</div>';
+        return;
+      }
+
+      titleEl.textContent = selected.title;
+      subEl.textContent = selected.badge + ' • ' + selected.subtitle;
+
+      const shownMsgs = ownerAuditQuery
+        ? selected.messages.filter(function (m) {
+            return selected.title.toLowerCase().indexOf(ownerAuditQuery) !== -1 ||
+              m.sender.toLowerCase().indexOf(ownerAuditQuery) !== -1 ||
+              m.text.toLowerCase().indexOf(ownerAuditQuery) !== -1;
+          })
+        : selected.messages;
+
+      feedEl.innerHTML = shownMsgs.length
+        ? shownMsgs.map(function (m) {
+            return '<div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">' +
+              '<div class="flex items-center justify-between gap-2 text-[11px]">' +
+                '<span class="font-bold text-cyan-300">' + escapeHtml(m.sender) + '</span>' +
+                '<span class="text-slate-500 mono text-[10px]">' + escapeHtml(m.meta) + '</span>' +
+              '</div>' +
+              '<div class="text-xs text-slate-200 mt-1 whitespace-pre-wrap break-words">' + escapeHtml(m.text) + '</div>' +
+            '</div>';
+          }).join('')
+        : '<div class="text-xs text-slate-500 text-center py-10">No messages in this thread yet.</div>';
+      feedEl.scrollTop = feedEl.scrollHeight;
+    }
+
+    function exportOwnerAuditThread() {
+      if (!isSuperAdmin(currentUser)) return;
+      const th = getAllOwnerThreads().find(function (t) { return t.key === ownerAuditSelectedKey; });
+      if (!th) return;
+      const lines = ['=== ' + th.title + ' (' + th.badge + ') ===\n'];
+      th.messages.forEach(function (m) {
+        lines.push('[' + m.sender + (m.meta ? ' • ' + m.meta : '') + ']\n' + m.text + '\n');
+      });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }));
+      a.download = th.rawKey.replace(/[^a-z0-9_-]+/gi, '_') + '_log.txt';
+      a.click();
+    }
+
+    function clearOwnerAuditThread() {
+      if (!isSuperAdmin(currentUser)) return;
+      const th = getAllOwnerThreads().find(function (t) { return t.key === ownerAuditSelectedKey; });
+      if (!th) return;
+      openConfirmModal('Clear Conversation', 'Permanently clear all messages in "' + th.title + '"?', function () {
+        if (th.type === 'ai') {
+          const u = getUser(th.rawKey);
+          if (u) u.chats = [];
+        } else if (th.rawKey === 'everyone') {
+          teamChat.everyone = [];
+        } else {
+          delete teamChat[th.rawKey];
+        }
+        persistAll();
+        renderOwnerAllChats();
+        showToast('Conversation cleared.');
+      });
+    }
+
+    function exportAllChatsBackup() {
+      if (!isSuperAdmin(currentUser)) return;
+      const all = getAllOwnerThreads();
+      const out = all.map(function (th) {
+        const body = th.messages.length
+          ? th.messages.map(function (m) { return '  [' + m.sender + (m.meta ? ' | ' + m.meta : '') + '] ' + m.text; }).join('\n')
+          : '  (empty)';
+        return '========================================\n' + th.title + ' [' + th.badge + ']\n========================================\n' + body;
+      }).join('\n\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([out], { type: 'text/plain;charset=utf-8' }));
+      a.download = 'nava_dharani_all_chats_and_dms.txt';
+      a.click();
+      showToast('Exported all chats & DMs!');
     }
     function renderAdminConfigForm() {
       document.getElementById('cfg-current-title').value = siteConfig.currentDocTitle;
