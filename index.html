@@ -937,15 +937,82 @@
 
       <!-- TAB: CLASS RECORDINGS -->
       <section id="ws-tab-videos" class="hidden space-y-5 anim-fade-up">
+        <!-- Video Switcher & Fullscreen Controls -->
         <div class="glass rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold text-white">Orientation Recordings &amp; Side Headings</h2>
-            <p class="text-xs text-slate-400">All 3 recorded classes mapped to NSS report chapters—tap any card to copy a ready-made AI prompt.</p>
+            <p class="text-xs text-slate-400">Switch between all 3 recorded classes, watch in full screen, or copy ready-made AI prompts.</p>
           </div>
-          <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold transition">
-            Open ChatGPT ↗
-          </a>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="fullscreenRecording()" class="btn-ultra px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-bold transition">
+              ⛶ Full Screen Video
+            </button>
+            <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs font-bold transition">
+              Open Gemini ↗
+            </a>
+            <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold transition">
+              Open ChatGPT ↗
+            </a>
+          </div>
         </div>
+
+        <!-- Embedded Recording Player -->
+        <div class="glass rounded-3xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-2" id="rec-switcher-btns">
+              <button type="button" data-rec-idx="0" onclick="playRecording(0)" class="rec-switch-btn px-3.5 py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs transition">
+                ▶ Recording 1 (Ch. 2)
+              </button>
+              <button type="button" data-rec-idx="1" onclick="playRecording(1)" class="rec-switch-btn px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:border-cyan-400 font-semibold text-xs transition">
+                ▶ Recording 2 (Front Matter &amp; Ch. 1)
+              </button>
+              <button type="button" data-rec-idx="2" onclick="playRecording(2)" class="rec-switch-btn px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:border-cyan-400 font-semibold text-xs transition">
+                ▶ Recording 3 (Life, Ops &amp; Trade)
+              </button>
+            </div>
+            <a id="rec-external-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-xs font-semibold text-cyan-300 hover:underline">
+              Open Video in New Tab ↗
+            </a>
+          </div>
+
+          <div class="text-sm font-bold text-cyan-300" id="rec-active-title">Recording 1 — Ch. 2 Structure</div>
+
+          <div class="relative w-full h-[360px] sm:h-[480px] rounded-2xl overflow-hidden border border-slate-700/90 bg-slate-950/90">
+            <iframe
+              id="rec-frame"
+              class="hidden w-full h-full border-0"
+              src=""
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+            <div id="rec-empty-state" class="w-full h-full flex flex-col items-center justify-center text-center p-6 space-y-2">
+              <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/35 flex items-center justify-center text-cyan-300 text-xl">🎥</div>
+              <div class="text-sm font-bold text-white">No Video Link Added for This Recording Yet</div>
+              <p class="text-xs text-slate-400 max-w-md">
+                Team Leaders (Admins) can paste the Google Drive or YouTube links right below and click <strong>Save Video Links</strong> to stream them live for everyone.
+              </p>
+            </div>
+          </div>
+
+          <!-- Admin-Only Recording Link Manager (Synced Live to Firestore) -->
+          <form id="admin-rec-links-form" onsubmit="saveRecordingUrls(event)" class="hidden pt-4 border-t border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-bold text-indigo-300 uppercase tracking-wider mono">Admin Video Links (Google Drive or YouTube)</div>
+              <span class="text-[11px] text-slate-400">Auto-converts Drive /view &amp; YouTube URLs for inline playback</span>
+            </div>
+            <div class="grid md:grid-cols-3 gap-2.5">
+              <input id="rec-url-0" type="url" placeholder="Recording 1 Drive/YouTube URL" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+              <input id="rec-url-1" type="url" placeholder="Recording 2 Drive/YouTube URL" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+              <input id="rec-url-2" type="url" placeholder="Recording 3 Drive/YouTube URL" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition">
+                Save Video Links for Everyone
+              </button>
+            </div>
+          </form>
+        </div>
+
         <div id="recordings-list-grid" class="grid md:grid-cols-3 gap-4"></div>
       </section>
 
@@ -1608,6 +1675,13 @@
         })));
         const solarMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x0284c7, emissiveIntensity: 0.4, metalness: 0.85, roughness: 0.18 });
         const wingGeo = new THREE.BoxGeometry(2.6, 0.06, 0.9);
+        const leftWing = new THREE.Mesh(wingGeo, solarMat);
+        leftWing.position.set(-2.3, 0, 1.1);
+        const rightWing = new THREE.Mesh(wingGeo, solarMat);
+        rightWing.position.set(2.3, 0, 1.1);
+        proceduralGroup.add(leftWing, rightWing);
+        stationGroup.add(proceduralGroup);
+
         // Attempt to load model.glb from repository root
         let loadedGlb = null;
         if (typeof THREE.GLTFLoader !== 'undefined') {
@@ -1623,28 +1697,151 @@
             const center = box.getCenter(new THREE.Vector3());
             const span = box.getSize(new THREE.Vector3()).length() || 1;
             loadedGlb.position.sub(center);
-            loadedGlb.scale.setScalar(7.2 / span);
+            loadedGlb.scale.setScalar(6.4 / span);
             stationGroup.remove(proceduralGroup);
             stationGroup.add(loadedGlb);
             const badge = document.getElementById('model-source-badge');
-            if (badge) badge.textContent = 'Nava Dharani 3D (model.glb Live)';
+            if (badge) badge.textContent = 'Nava Dharani 3D (model.glb + Solar System)';
           }, undefined, function (err) {
             console.warn('Could not load model.glb, keeping procedural fallback:', err);
           });
         }
 
-        // Distant Glowing Planet Horizon
-        const planetGroup = new THREE.Group();
-        planetGroup.position.set(-10.5, -7.2, -16);
-        scene.add(planetGroup);
-        planetGroup.add(new THREE.Mesh(
-          new THREE.SphereGeometry(6.8, 40, 40),
-          new THREE.MeshStandardMaterial({ color: 0x0c4a6e, emissive: 0x0369a1, emissiveIntensity: 0.35, roughness: 0.65, metalness: 0.15 })
+        // =====================================================
+        // ROTATING EARTH & FULL 3D SOLAR SYSTEM BACKGROUND
+        // =====================================================
+        function makeProceduralEarthTexture() {
+          const c = document.createElement('canvas');
+          c.width = 512; c.height = 256;
+          const ctx = c.getContext('2d');
+          // Deep ocean gradient
+          const ocean = ctx.createLinearGradient(0, 0, 0, c.height);
+          ocean.addColorStop(0, '#0c4a6e');
+          ocean.addColorStop(0.5, '#0284c7');
+          ocean.addColorStop(1, '#0c4a6e');
+          ctx.fillStyle = ocean;
+          ctx.fillRect(0, 0, c.width, c.height);
+          // Stylized continents
+          ctx.fillStyle = '#15803d';
+          const lands = [
+            [86, 92, 54, 30], [134, 162, 26, 42], [248, 86, 58, 32],
+            [264, 146, 36, 40], [362, 98, 76, 38], [418, 176, 32, 22], [190, 56, 26, 16]
+          ];
+          lands.forEach(function (b) {
+            ctx.beginPath();
+            ctx.ellipse(b[0], b[1], b[2], b[3], 0.18, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          // Swirling cloud wisps
+          ctx.fillStyle = 'rgba(241, 245, 249, 0.34)';
+          for (let i = 0; i < 18; i++) {
+            ctx.beginPath();
+            ctx.ellipse((i * 37) % c.width, 36 + ((i * 53) % 184), 26 + (i % 4) * 8, 5, 0.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Polar ice caps
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.88)';
+          ctx.fillRect(0, 0, c.width, 16);
+          ctx.fillRect(0, c.height - 14, c.width, 14);
+          return new THREE.CanvasTexture(c);
+        }
+
+        const earthTexture = makeProceduralEarthTexture();
+
+        // Foreground-left Hero Rotating Earth + Orbiting Moon
+        const heroEarthGroup = new THREE.Group();
+        heroEarthGroup.position.set(-9.5, -5.2, -11.5);
+        scene.add(heroEarthGroup);
+        const heroEarth = new THREE.Mesh(
+          new THREE.SphereGeometry(4.4, 42, 42),
+          new THREE.MeshStandardMaterial({ map: earthTexture, roughness: 0.65, metalness: 0.12 })
+        );
+        heroEarth.rotation.z = 0.38;
+        heroEarthGroup.add(heroEarth);
+        heroEarthGroup.add(new THREE.Mesh(
+          new THREE.SphereGeometry(4.78, 36, 36),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, side: THREE.BackSide })
         ));
-        planetGroup.add(new THREE.Mesh(
-          new THREE.SphereGeometry(7.35, 36, 36),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, side: THREE.BackSide })
-        ));
+        const heroMoonPivot = new THREE.Object3D();
+        heroEarthGroup.add(heroMoonPivot);
+        const heroMoon = new THREE.Mesh(
+          new THREE.SphereGeometry(0.72, 24, 24),
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.9, metalness: 0.05 })
+        );
+        heroMoon.position.set(6.8, 0.9, 0);
+        heroMoonPivot.add(heroMoon);
+
+        // Full Orbiting Solar System Backdrop
+        const solarSystemGroup = new THREE.Group();
+        solarSystemGroup.position.set(-4.5, 2.2, -26);
+        solarSystemGroup.rotation.set(0.46, 0.2, -0.14);
+        scene.add(solarSystemGroup);
+
+        const sunMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(2.6, 32, 32),
+          new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+        );
+        const sunCorona = new THREE.Mesh(
+          new THREE.SphereGeometry(3.6, 32, 32),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending })
+        );
+        const solarCenterLight = new THREE.PointLight(0xfff1c1, 2.4, 90);
+        solarSystemGroup.add(sunMesh, sunCorona, solarCenterLight);
+
+        const planetDefs = [
+          { name: 'Mercury', r: 0.28, d: 4.8,  col: 0x94a3b8, spd: 0.016 },
+          { name: 'Venus',   r: 0.46, d: 6.8,  col: 0xeab308, spd: 0.012 },
+          { name: 'Earth',   r: 0.62, d: 9.4,  col: 0x0ea5e9, spd: 0.009, isEarth: true },
+          { name: 'Mars',    r: 0.42, d: 12.0, col: 0xef4444, spd: 0.007 },
+          { name: 'Jupiter', r: 1.25, d: 15.8, col: 0xd97706, spd: 0.0045 },
+          { name: 'Saturn',  r: 1.02, d: 20.2, col: 0xfcd34d, spd: 0.0032, ring: true },
+          { name: 'Uranus',  r: 0.72, d: 23.8, col: 0x22d3ee, spd: 0.0022 },
+          { name: 'Neptune', r: 0.68, d: 27.0, col: 0x3b82f6, spd: 0.0017 }
+        ];
+
+        const orbitingPlanets = planetDefs.map(function (pd, idx) {
+          const orbitTrack = new THREE.Mesh(
+            new THREE.RingGeometry(pd.d - 0.035, pd.d + 0.035, 96),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.16 })
+          );
+          orbitTrack.rotation.x = Math.PI / 2;
+          solarSystemGroup.add(orbitTrack);
+
+          const pivot = new THREE.Object3D();
+          pivot.rotation.y = idx * 0.95;
+          solarSystemGroup.add(pivot);
+
+          const mat = pd.isEarth
+            ? new THREE.MeshStandardMaterial({ map: earthTexture, roughness: 0.65, metalness: 0.1 })
+            : new THREE.MeshStandardMaterial({ color: pd.col, roughness: 0.75, metalness: 0.08 });
+          const mesh = new THREE.Mesh(new THREE.SphereGeometry(pd.r, 24, 24), mat);
+          mesh.position.x = pd.d;
+          pivot.add(mesh);
+
+          if (pd.isEarth) {
+            mesh.add(new THREE.Mesh(
+              new THREE.SphereGeometry(pd.r * 1.18, 20, 20),
+              new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.24 })
+            ));
+            const mPivot = new THREE.Object3D();
+            const mMesh = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+            mMesh.position.x = 1.25;
+            mPivot.add(mMesh);
+            mesh.add(mPivot);
+            mesh.userData.moonPivot = mPivot;
+          }
+
+          if (pd.ring) {
+            const sRing = new THREE.Mesh(
+              new THREE.RingGeometry(pd.r * 1.35, pd.r * 2.15, 48),
+              new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.62 })
+            );
+            sRing.rotation.x = Math.PI / 2.6;
+            mesh.add(sRing);
+          }
+
+          return { pivot: pivot, mesh: mesh, speed: pd.spd };
+        });
 
         let targetRotX = 0.45, targetRotY = -0.4;
         let mouseNormX = 0, mouseNormY = 0;
@@ -1698,7 +1895,18 @@
             ringAssembly.rotation.z += 0.0055;
           }
           starField.rotation.y += 0.00035;
-          planetGroup.rotation.y += 0.0012;
+
+          // Rotate Hero Earth + Moon and Full Solar System
+          heroEarth.rotation.y += 0.0032;
+          heroMoonPivot.rotation.y += 0.0075;
+          sunMesh.rotation.y += 0.0025;
+          solarSystemGroup.rotation.y += 0.00045;
+          for (let i = 0; i < orbitingPlanets.length; i++) {
+            const p = orbitingPlanets[i];
+            p.pivot.rotation.y += p.speed;
+            p.mesh.rotation.y += 0.014;
+            if (p.mesh.userData.moonPivot) p.mesh.userData.moonPivot.rotation.y += 0.032;
+          }
 
           const goalX = showcaseMode ? 0 : 3.2;
           const goalY = showcaseMode ? 0 : -0.4;
@@ -1874,7 +2082,8 @@
       currentDocDesc: 'Active NSS Space Settlement Contest 2026–2027 master report blueprint.',
       lastYearDocTitle: '2025 Space Settlement Archive Doc',
       lastYearDocUrl: 'https://docs.google.com/',
-      lastYearDocDesc: 'Reference archive from last year\'s space settlement submission.'
+      lastYearDocDesc: 'Reference archive from last year\'s space settlement submission.',
+      recordingUrls: ['', '', '']
     };
 
     function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
@@ -1914,6 +2123,7 @@
     let headingsFilter = 'all';
     let activeTeamRoom = 'everyone';
     let scheduleFilterMode = 'all';
+    let activeRecordingIdx = 0;
     let isChatLoading = false;
     let confirmCallback = null;
     let renameTargetTabId = null;
@@ -2472,101 +2682,251 @@
       const blob = new Blob([active.content || ''], { type: 'text/plain;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = (active.title || 'notes').replace(/\s+/g, '_') + '.txt';
+      a.download = (active.title || 'notes').replace(/[^a-z0-9_-]+/gi, '_') + '.txt';
       a.click();
+      showToast('Downloaded ' + a.download);
     }
+
     function npCopyActive() {
-      const active = (currentUser.notes || []).find(function (n) { return n.id === npActiveTabId; });
-      if (active) copyLink(active.content || '', 'Note copied!');
+      const ed = document.getElementById('np-editor');
+      if (!ed) return;
+      copyLink(ed.value, 'Copied notepad text!');
     }
+
     function npToggleWrap() {
       npWordWrap = !npWordWrap;
-      document.getElementById('np-wrap-btn').textContent = 'Wrap: ' + (npWordWrap ? 'On' : 'Off');
-      renderNotepad();
+      const ed = document.getElementById('np-editor');
+      const btn = document.getElementById('np-wrap-btn');
+      if (ed) ed.style.whiteSpace = npWordWrap ? 'pre-wrap' : 'pre';
+      if (btn) btn.textContent = 'Wrap: ' + (npWordWrap ? 'On' : 'Off');
     }
-    function npChangeFont(d) {
-      npFontSize = Math.min(24, Math.max(11, npFontSize + d));
-      document.getElementById('np-editor').style.fontSize = npFontSize + 'px';
+
+    function npChangeFont(delta) {
+      npFontSize = Math.max(11, Math.min(24, npFontSize + delta));
+      const ed = document.getElementById('np-editor');
+      if (ed) ed.style.fontSize = npFontSize + 'px';
     }
+
     function npHandleInput() {
+      if (!currentUser) return;
       const active = (currentUser.notes || []).find(function (n) { return n.id === npActiveTabId; });
-      if (!active) return;
-      active.content = document.getElementById('np-editor').value;
+      const ed = document.getElementById('np-editor');
+      if (!active || !ed) return;
+      active.content = ed.value;
       npUpdateStats();
+      const status = document.getElementById('np-save-status');
+      const dot = document.getElementById('np-save-dot');
+      if (status) status.textContent = 'Saving...';
+      if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
       clearTimeout(window.__npSaveTimer);
-      window.__npSaveTimer = setTimeout(function () { persistAll(); }, 350);
+      window.__npSaveTimer = setTimeout(function () {
+        persistAll();
+        if (status) status.textContent = 'Auto-Saved';
+        if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+      }, 350);
     }
-    function npUpdateStats() {
-      const v = document.getElementById('np-editor').value || '';
-      const words = v.trim() ? v.trim().split(/\s+/).length : 0;
-      document.getElementById('np-char-count').textContent = v.length + ' characters';
-      document.getElementById('np-word-count').textContent = words + ' words';
-    }
+
     function npUpdateCursor() {
       const ed = document.getElementById('np-editor');
-      const before = (ed.value || '').slice(0, ed.selectionStart || 0).split('\n');
-      document.getElementById('np-cursor-pos').textContent = 'Ln ' + before.length + ', Col ' + (before[before.length - 1].length + 1);
+      const posEl = document.getElementById('np-cursor-pos');
+      if (!ed || !posEl) return;
+      const before = ed.value.slice(0, ed.selectionStart || 0);
+      const lines = before.split('\n');
+      posEl.textContent = 'Ln ' + lines.length + ', Col ' + (lines[lines.length - 1].length + 1);
+    }
+
+    function npUpdateStats() {
+      const ed = document.getElementById('np-editor');
+      if (!ed) return;
+      const val = ed.value || '';
+      const chars = document.getElementById('np-char-count');
+      const words = document.getElementById('np-word-count');
+      if (chars) chars.textContent = val.length + ' characters';
+      if (words) {
+        const wc = val.trim() ? val.trim().split(/\s+/).length : 0;
+        words.textContent = wc + ' words';
+      }
+      npUpdateCursor();
     }
 
     // =========================================================
-    // PROJECT DOCS & CHAPTER MAP
+    // PROJECT DOCS, 13 STATION ZONES & PDF LIBRARY TABS
     // =========================================================
     function renderDocs() {
-      document.getElementById('doc-current-title').textContent = siteConfig.currentDocTitle;
-      document.getElementById('doc-current-desc').textContent = siteConfig.currentDocDesc;
-      document.getElementById('doc-current-open').href = siteConfig.currentDocUrl || '#';
-      document.getElementById('doc-last-title').textContent = siteConfig.lastYearDocTitle;
-      document.getElementById('doc-last-desc').textContent = siteConfig.lastYearDocDesc;
-      document.getElementById('doc-last-open').href = siteConfig.lastYearDocUrl || '#';
+      const curTitle = document.getElementById('doc-current-title');
+      const curDesc = document.getElementById('doc-current-desc');
+      const curOpen = document.getElementById('doc-current-open');
+      const lastTitle = document.getElementById('doc-last-title');
+      const lastDesc = document.getElementById('doc-last-desc');
+      const lastOpen = document.getElementById('doc-last-open');
 
-      document.getElementById('chapter-map-grid').innerHTML = chapterCardsData.map(function (c) {
+      if (curTitle) curTitle.textContent = siteConfig.currentDocTitle;
+      if (curDesc) curDesc.textContent = siteConfig.currentDocDesc;
+      if (curOpen) curOpen.href = siteConfig.currentDocUrl || '#';
+      if (lastTitle) lastTitle.textContent = siteConfig.lastYearDocTitle;
+      if (lastDesc) lastDesc.textContent = siteConfig.lastYearDocDesc;
+      if (lastOpen) lastOpen.href = siteConfig.lastYearDocUrl || '#';
+
+      const grid = document.getElementById('chapter-map-grid');
+      if (!grid) return;
+      grid.innerHTML = chapterCardsData.map(function (c) {
         return '<button type="button" data-k="' + escapeHtml(c.key) + '" onclick="copySpecificChapterPrompt(this.dataset.k, event)" ' +
-          'class="text-left p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-cyan-400/60 transition">' +
-          '<div class="text-xs mono font-bold text-cyan-300">CH ' + c.num + '</div>' +
-          '<div class="text-sm font-bold text-white mt-1">' + escapeHtml(c.name) + '</div>' +
-          '<div class="text-[11px] text-slate-400 mt-0.5">' + escapeHtml(c.sub) + '</div>' +
-          '<div class="text-[11px] text-cyan-300 mt-2 font-semibold">Tap to Copy AI Prompt →</div>' +
+          'class="glass-card-hover text-left p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-cyan-400/50 transition">' +
+          '<div class="flex items-center justify-between mb-1.5">' +
+            '<span class="text-[11px] mono font-bold text-cyan-300">CH ' + escapeHtml(c.num) + '</span>' +
+            '<span class="text-[10px] mono text-slate-400">' + escapeHtml(c.sub) + '</span>' +
+          '</div>' +
+          '<div class="text-sm font-bold text-white">' + escapeHtml(c.name) + '</div>' +
+          '<div class="text-[11px] text-slate-400 mt-1">Click to copy AI prompt</div>' +
         '</button>';
       }).join('');
     }
 
-    // =========================================================
-    // NEW FEATURES FOR EVERYONE: ZONES, PDFS, RECORDINGS, SCHEDULE, TEAM CHAT
-    // =========================================================
+    function selectZone(idx) {
+      const z = navaZones[idx];
+      if (!z) return;
+      const title = document.getElementById('zones-inspector-title');
+      const desc = document.getElementById('zones-inspector-desc');
+      if (title) title.textContent = (idx + 1) + '. ' + z[0] + ' — [' + z[1] + ']';
+      if (desc) desc.textContent = z[2];
+      document.querySelectorAll('.zone-card-btn').forEach(function (btn) {
+        const isSel = Number(btn.dataset.zIdx) === idx;
+        btn.className = 'zone-card-btn text-left p-3.5 rounded-2xl border transition ' + (
+          isSel
+            ? 'bg-cyan-500/15 border-cyan-400 text-white shadow-lg shadow-cyan-500/10'
+            : 'bg-slate-900/75 border-slate-800 hover:border-cyan-400/40 text-slate-200'
+        );
+      });
+    }
+
     function renderZonesTab() {
       const grid = document.getElementById('zones-list-grid');
       if (!grid) return;
-      grid.innerHTML = navaZones.map(function (z, i) {
-        return '<button type="button" onclick="selectZone(' + i + ')" class="text-left p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800 hover:border-cyan-400/60 transition">' +
-          '<div class="text-sm font-bold text-white">' + (i + 1) + '. ' + escapeHtml(z[0]) + '</div>' +
-          '<div class="text-[11px] font-semibold text-cyan-300 mt-0.5">[' + escapeHtml(z[1]) + ']</div>' +
-          '<div class="text-xs text-slate-400 mt-1">' + escapeHtml(z[2]) + '</div>' +
+      grid.innerHTML = navaZones.map(function (z, idx) {
+        return '<button type="button" data-z-idx="' + idx + '" onclick="selectZone(' + idx + ')" ' +
+          'class="zone-card-btn text-left p-3.5 rounded-2xl border transition ' +
+          (idx === 0 ? 'bg-cyan-500/15 border-cyan-400 text-white' : 'bg-slate-900/75 border-slate-800 hover:border-cyan-400/40 text-slate-200') + '">' +
+          '<div class="text-xs font-bold text-white">' + (idx + 1) + '. ' + escapeHtml(z[0]) + '</div>' +
+          '<div class="text-[11px] mono text-cyan-300 mt-0.5">[' + escapeHtml(z[1]) + ']</div>' +
+          '<div class="text-[11px] text-slate-400 mt-1 line-clamp-2">' + escapeHtml(z[2]) + '</div>' +
         '</button>';
       }).join('');
-    }
-    function selectZone(i) {
-      const z = navaZones[i];
-      if (!z) return;
-      document.getElementById('zones-inspector-title').textContent = (i + 1) + '. ' + z[0] + ' — [' + z[1] + ']';
-      document.getElementById('zones-inspector-desc').textContent = z[2];
+      selectZone(0);
     }
 
     function renderPdfLibrary() {
       const grid = document.getElementById('pdf-library-grid');
       if (!grid) return;
-      grid.innerHTML = pdfBooks.map(function (b, i) {
-        return '<div class="glass glass-card-hover rounded-2xl p-5 flex flex-col justify-between gap-3">' +
+      grid.innerHTML = pdfBooks.map(function (b, idx) {
+        return '<div class="glass glass-card-hover rounded-2xl p-5 flex flex-col justify-between gap-4">' +
           '<div>' +
-            '<div class="text-[10px] mono font-bold text-cyan-300 uppercase">Book ' + (i + 1) + '</div>' +
-            '<div class="text-sm font-bold text-white mt-1 break-all">' + escapeHtml(b[0]) + '</div>' +
-            '<div class="text-xs text-slate-400 mt-1">' + escapeHtml(b[1]) + '</div>' +
+            '<span class="text-[10px] mono font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">Book ' + (idx + 1) + '</span>' +
+            '<h3 class="text-sm font-bold text-white mt-2 break-words">' + escapeHtml(b[0]) + '</h3>' +
+            '<p class="text-xs text-slate-400 mt-1">' + escapeHtml(b[1]) + '</p>' +
           '</div>' +
-          '<a href="' + b[2] + '" target="_blank" rel="noopener noreferrer" class="btn-ultra inline-flex justify-center px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition">Open / Download ↗</a>' +
+          '<div class="flex gap-2">' +
+            '<a href="' + escapeHtml(b[2]) + '" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition">Open / Download ↗</a>' +
+            '<button type="button" onclick="copyLink(\'' + escapeHtml(b[2]) + '\', \'Book ' + (idx + 1) + ' link copied!\')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition">Copy</button>' +
+          '</div>' +
         '</div>';
       }).join('');
     }
 
+    function toEmbedVideoUrl(rawUrl) {
+      const url = String(rawUrl || '').trim();
+      if (!url) return '';
+      // Google Drive /file/d/<ID>/...
+      const driveMatch = url.match(/drive\.google\.com\/file\/d\/([^\/?#]+)/i);
+      if (driveMatch && driveMatch[1]) {
+        return 'https://drive.google.com/file/d/' + driveMatch[1] + '/preview';
+      }
+      // Google Drive ?id=<ID>
+      const driveIdMatch = url.match(/drive\.google\.com\/open\?id=([^&#]+)/i);
+      if (driveIdMatch && driveIdMatch[1]) {
+        return 'https://drive.google.com/file/d/' + driveIdMatch[1] + '/preview';
+      }
+      // YouTube watch or share link
+      const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/i);
+      if (ytMatch && ytMatch[1]) {
+        return 'https://www.youtube.com/embed/' + ytMatch[1];
+      }
+      return url;
+    }
+
+    function playRecording(idx) {
+      activeRecordingIdx = idx;
+      const rec = classRecordings[idx];
+      if (!rec) return;
+      const urls = Array.isArray(siteConfig.recordingUrls) ? siteConfig.recordingUrls : ['', '', ''];
+      const rawUrl = (urls[idx] || '').trim();
+      const embedUrl = toEmbedVideoUrl(rawUrl);
+
+      const titleEl = document.getElementById('rec-active-title');
+      const frame = document.getElementById('rec-frame');
+      const empty = document.getElementById('rec-empty-state');
+      const extLink = document.getElementById('rec-external-link');
+
+      if (titleEl) titleEl.textContent = rec[0];
+
+      document.querySelectorAll('.rec-switch-btn').forEach(function (btn) {
+        const isSelected = Number(btn.dataset.recIdx) === idx;
+        btn.className = 'rec-switch-btn px-3.5 py-2 rounded-xl text-xs transition ' + (
+          isSelected
+            ? 'bg-cyan-400 text-slate-950 font-bold'
+            : 'bg-slate-900 border border-slate-700 text-slate-200 hover:border-cyan-400 font-semibold'
+        );
+      });
+
+      if (embedUrl) {
+        if (frame.src !== embedUrl) frame.src = embedUrl;
+        frame.classList.remove('hidden');
+        empty.classList.add('hidden');
+        extLink.href = rawUrl;
+        extLink.classList.remove('hidden');
+      } else {
+        frame.src = '';
+        frame.classList.add('hidden');
+        empty.classList.remove('hidden');
+        extLink.classList.add('hidden');
+      }
+    }
+
+    function fullscreenRecording() {
+      const frame = document.getElementById('rec-frame');
+      if (!frame || frame.classList.contains('hidden')) {
+        showToast('Add a video link for this recording first.');
+        return;
+      }
+      if (frame.requestFullscreen) frame.requestFullscreen();
+      else if (frame.webkitRequestFullscreen) frame.webkitRequestFullscreen();
+    }
+
+    function saveRecordingUrls(e) {
+      e.preventDefault();
+      siteConfig.recordingUrls = [
+        document.getElementById('rec-url-0').value.trim(),
+        document.getElementById('rec-url-1').value.trim(),
+        document.getElementById('rec-url-2').value.trim()
+      ];
+      persistAll();
+      playRecording(activeRecordingIdx);
+      showToast('Recording links saved & synced for everyone!');
+    }
+
     function renderRecordingsTab() {
+      const isAdmin = currentUser && currentUser.role === 'admin';
+      const form = document.getElementById('admin-rec-links-form');
+      if (form) {
+        form.classList.toggle('hidden', !isAdmin);
+        const urls = Array.isArray(siteConfig.recordingUrls) ? siteConfig.recordingUrls : ['', '', ''];
+        for (let i = 0; i < 3; i++) {
+          const inp = document.getElementById('rec-url-' + i);
+          if (inp && document.activeElement !== inp) inp.value = urls[i] || '';
+        }
+      }
+
+      playRecording(activeRecordingIdx);
+
       const grid = document.getElementById('recordings-list-grid');
       if (!grid) return;
       grid.innerHTML = classRecordings.map(function (r, idx) {
@@ -2576,7 +2936,10 @@
             '<p class="text-xs text-slate-400">' + escapeHtml(r[1]) + '</p>' +
             '<ul class="list-disc pl-5 text-xs text-slate-200 space-y-1">' + r[2].map(function (h) { return '<li>' + escapeHtml(h) + '</li>'; }).join('') + '</ul>' +
           '</div>' +
-          '<button type="button" onclick="copyRecordingPrompt(' + idx + ', event)" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-cyan-300 font-bold text-xs transition">Copy Prompt for This Class</button>' +
+          '<div class="flex gap-2">' +
+            '<button type="button" onclick="playRecording(' + idx + ')" class="flex-1 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-400 hover:text-slate-950 border border-cyan-400/40 text-cyan-200 font-bold text-xs transition">▶ Watch</button>' +
+            '<button type="button" onclick="copyRecordingPrompt(' + idx + ', event)" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition">Copy Prompt</button>' +
+          '</div>' +
         '</div>';
       }).join('');
     }
