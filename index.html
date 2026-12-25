@@ -1471,7 +1471,15 @@
             ensureDefaultTeamUsers(false);
             if (currentUser) {
               const refreshed = getUser(currentUser.username);
-              if (refreshed) currentUser = refreshed;
+              if (refreshed) {
+                currentUser = refreshed;
+              } else {
+                isRemoteHydrating = false;
+                saveLocalOnly();
+                logout();
+                showToast('This account was removed by an admin.');
+                return;
+              }
             }
             saveLocalOnly();
             refreshActiveUI();
@@ -2083,7 +2091,8 @@
       lastYearDocTitle: '2025 Space Settlement Archive Doc',
       lastYearDocUrl: 'https://docs.google.com/',
       lastYearDocDesc: 'Reference archive from last year\'s space settlement submission.',
-      recordingUrls: ['', '', '']
+      recordingUrls: ['', '', ''],
+      deletedUsers: []
     };
 
     function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
@@ -2100,8 +2109,13 @@
 
     function ensureDefaultTeamUsers(shouldSave) {
       let changed = false;
+      const deletedList = Array.isArray(siteConfig.deletedUsers)
+        ? siteConfig.deletedUsers.map(function (name) { return String(name || '').toLowerCase(); })
+        : [];
       defaultUsers.forEach(function (du) {
-        if (!users.some(function (u) { return u.username.toLowerCase() === du.username.toLowerCase(); })) {
+        const lower = du.username.toLowerCase();
+        if (deletedList.indexOf(lower) !== -1) return;
+        if (!users.some(function (u) { return u.username.toLowerCase() === lower; })) {
           users.push(deepClone(du));
           changed = true;
         }
@@ -2147,32 +2161,17 @@
     function refreshActiveUI() {
       if (!currentUser) return;
       if (!document.getElementById('welcome-view').classList.contains('hidden')) openWelcomeView();
-      if (!document.getElementById('workspace-view').classList.contains('hidden')) switchWsTab(activeWsTab);
-      if (!document.getElementById('admin-view').classList.contains('hidden')) switchAdminTab(activeAdminTab);
-    }
-
-    function getUser(username) {
-      const target = String(username || '').toLowerCase();
-      return users.find(function (u) { return u.username.toLowerCase() === target; });
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      document.getElementById('toast-text').textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 2600);
-    }
-
-    function copyLink(text, msg) {
-      const value = String(text || '');
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = value; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
-        showToast(msg || 'Copied!');
-      } catch (e) {
-        showToast('Could not copy automatically.');
+      if (!document.getElementById('workspace-view').classList.contains('hidden')) {
+        document.getElementById('ws-user-role').textContent = currentUser.role;
+        document.getElementById('ws-admin-btn').classList.toggle('hidden', currentUser.role !== 'admin');
+        switchWsTab(activeWsTab);
+      }
+      if (!document.getElementById('admin-view').classList.contains('hidden')) {
+        if (currentUser.role !== 'admin') {
+          openWelcomeView();
+        } else {
+          switchAdminTab(activeAdminTab);
+        }
       }
     }
 
@@ -3109,15 +3108,17 @@
         const hDone = (u.headings || []).filter(function (h) { return h.done; }).length;
         const pct = hCount ? Math.round((hDone / hCount) * 100) : 0;
         const pw = showDirPasswords ? escapeHtml(u.password) : '••••••';
-        const isProtected = u.username === 'eekshith';
+        const isProtected = u.username.toLowerCase() === 'eekshith';
+        const isAdmin = u.role === 'admin';
         return '<tr class="hover:bg-slate-900/50 transition">' +
           '<td class="px-5 py-3 font-semibold text-white">' + escapeHtml(u.displayName) + '</td>' +
           '<td class="px-5 py-3 text-cyan-300 mono text-xs">' + escapeHtml(u.username) + '</td>' +
           '<td class="px-5 py-3 text-slate-300 mono text-xs">' + pw + '</td>' +
-          '<td class="px-5 py-3"><span class="text-[11px] font-bold px-2 py-0.5 rounded-full uppercase ' + (u.role === 'admin' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-300') + '">' + escapeHtml(u.role) + '</span></td>' +
+          '<td class="px-5 py-3"><span class="text-[11px] font-bold px-2 py-0.5 rounded-full uppercase ' + (isAdmin ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-300') + '">' + escapeHtml(u.role) + '</span></td>' +
           '<td class="px-5 py-3 text-slate-300 text-xs">' + escapeHtml(u.chapter || '—') + '</td>' +
           '<td class="px-5 py-3"><span class="text-[11px] mono text-slate-300">' + hDone + '/' + hCount + ' (' + pct + '%)</span></td>' +
           '<td class="px-5 py-3 text-right space-x-1.5 whitespace-nowrap">' +
+            (isProtected ? '' : '<button data-u="' + escapeHtml(u.username) + '" onclick="toggleUserRole(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg ' + (isAdmin ? 'bg-slate-800 hover:bg-slate-700 text-slate-300' : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300') + ' transition">' + (isAdmin ? 'Make Student' : 'Make Admin') + '</button>') +
             '<button data-u="' + escapeHtml(u.username) + '" onclick="openPasswordModal(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300">Password</button>' +
             '<button data-u="' + escapeHtml(u.username) + '" onclick="openHeadingsModal(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300">Headings</button>' +
             '<button data-u="' + escapeHtml(u.username) + '" onclick="jumpToMonitor(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-indigo-600/30 text-indigo-200">Monitor</button>' +
@@ -3125,6 +3126,27 @@
           '</td>' +
         '</tr>';
       }).join('');
+    }
+
+    function toggleUserRole(username) {
+      const target = String(username || '').toLowerCase();
+      if (!target || target === 'eekshith') return;
+      const u = getUser(target);
+      if (!u) return;
+      const nextRole = u.role === 'admin' ? 'student' : 'admin';
+      u.role = nextRole;
+      persistAll();
+      if (currentUser && currentUser.username.toLowerCase() === target) {
+        currentUser.role = nextRole;
+        if (nextRole !== 'admin') {
+          openWelcomeView();
+          showToast('Your role was changed to student.');
+          return;
+        }
+      }
+      renderAdminStats();
+      renderAdminUsers();
+      showToast(u.displayName + ' is now ' + (nextRole === 'admin' ? 'an Admin!' : 'a Student.'));
     }
 
     function adminAddUser(e) {
@@ -3135,16 +3157,35 @@
       const chapter = document.getElementById('new-user-chapter').value;
       const role = document.getElementById('new-user-role').value;
       if (!username || getUser(username)) { showToast('Username already exists or invalid.'); return; }
+      if (Array.isArray(siteConfig.deletedUsers)) {
+        siteConfig.deletedUsers = siteConfig.deletedUsers.filter(function (name) {
+          return String(name || '').toLowerCase() !== username;
+        });
+      }
       users.push({ username: username, password: password, displayName: displayName, role: role, chapter: chapter, headings: [], chats: [], notes: [{ id: 'tab-1', title: 'Notes 1', content: '' }] });
       persistAll(); e.target.reset(); renderAdminStats(); renderAdminUsers();
       showToast('Added ' + displayName + '!');
     }
 
     function deleteUser(username) {
-      if (username === 'eekshith') return;
+      const target = String(username || '').toLowerCase();
+      if (!target || target === 'eekshith') return;
       openConfirmModal('Delete Account', 'Delete "' + username + '" and their notes?', function () {
-        users = users.filter(function (u) { return u.username !== username; });
-        persistAll(); renderAdminStats(); renderAdminUsers();
+        users = users.filter(function (u) { return u.username.toLowerCase() !== target; });
+        if (!Array.isArray(siteConfig.deletedUsers)) siteConfig.deletedUsers = [];
+        if (siteConfig.deletedUsers.indexOf(target) === -1) {
+          siteConfig.deletedUsers.push(target);
+        }
+        if (mirrorSelectedUsername && mirrorSelectedUsername.toLowerCase() === target) {
+          mirrorSelectedUsername = null;
+        }
+        persistAll();
+        if (currentUser && currentUser.username.toLowerCase() === target) {
+          logout();
+          showToast('Account deleted.');
+          return;
+        }
+        renderAdminStats(); renderAdminUsers();
         showToast('Account deleted.');
       });
     }
