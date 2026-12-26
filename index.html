@@ -303,19 +303,6 @@
       </div>
     </header>
 
-    <nav class="border-b border-slate-800/80 bg-slate-950/75 px-4 sm:px-6 flex gap-1.5 overflow-x-auto">
-      <button data-ws-tab="notes" onclick="switchWsTab('notes')" class="ws-tab-btn px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">📌 Assigned Notes</button>
-      <button data-ws-tab="gemini" onclick="switchWsTab('gemini')" class="ws-tab-btn px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">✨ Gemini &amp; AI</button>
-      <button data-ws-tab="headings" onclick="switchWsTab('headings')" class="ws-tab-btn px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">✅ Headings</button>
-      <button data-ws-tab="zones" onclick="switchWsTab('zones')" class="ws-tab-btn px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">🛰️ 13 Zones</button>
-      <button data-ws-tab="library" onclick="switchWsTab('library')" class="ws-tab-btn px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">📚 PDF Library</button>
-      <button data-ws-tab="videos" onclick="switchWsTab('videos')" class="ws-tab-btn px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">🎥 Recordings</button>
-      <button data-ws-tab="schedule" onclick="switchWsTab('schedule')" class="ws-tab-btn px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">📅 Schedule</button>
-      <button data-ws-tab="teamchat" onclick="switchWsTab('teamchat')" class="ws-tab-btn px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">💬 Team Chat</button>
-      <button data-ws-tab="notepad" onclick="switchWsTab('notepad')" class="ws-tab-btn px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">📝 Notepad</button>
-      <button data-ws-tab="docs" onclick="switchWsTab('docs')" class="ws-tab-btn px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">📄 Project Docs</button>
-    </nav>
-
     <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 pb-20">
       <!-- TAB: ASSIGNED SUB-HEADING NOTES -->
       <section id="ws-tab-notes" class="space-y-5">
@@ -455,6 +442,23 @@
           </div>
         </div>
       </section>
+
+      <!-- Workspace Navigation Buttons (Placed Below Content After Scrolling) -->
+      <nav class="mt-10 glass rounded-3xl p-5 sm:p-6 space-y-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400">More Workspace Sections</div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+          <button data-ws-tab="notes" onclick="switchWsTab('notes')" class="ws-tab-btn px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold text-left transition">📌 Assigned Notes</button>
+          <button data-ws-tab="gemini" onclick="switchWsTab('gemini')" class="ws-tab-btn px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold text-left transition">✨ Gemini &amp; AI</button>
+          <button data-ws-tab="headings" onclick="switchWsTab('headings')" class="ws-tab-btn px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold text-left transition">✅ Headings</button>
+          <button data-ws-tab="zones" onclick="switchWsTab('zones')" class="ws-tab-btn px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold text-left transition">🛰️ 13 Zones</button>
+          <button data-ws-tab="library" onclick="switchWsTab('library')" class="ws-tab-btn px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold text-left transition">📚 PDF Library</button>
+          <button data-ws-tab="videos" onclick="switchWsTab('videos')" class="ws-tab-btn px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold text-left transition">🎥 Recordings</button>
+          <button data-ws-tab="schedule" onclick="switchWsTab('schedule')" class="ws-tab-btn px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold text-left transition">📅 Schedule</button>
+          <button data-ws-tab="teamchat" onclick="switchWsTab('teamchat')" class="ws-tab-btn px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold text-left transition">💬 Team Chat</button>
+          <button data-ws-tab="notepad" onclick="switchWsTab('notepad')" class="ws-tab-btn px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold text-left transition">📝 Notepad</button>
+          <button data-ws-tab="docs" onclick="switchWsTab('docs')" class="ws-tab-btn px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold text-left transition">📄 Project Docs</button>
+        </div>
+      </nav>
     </main>
   </div>
 
@@ -462,28 +466,38 @@
        VIEW 4: ADMIN CONTROL PANEL
   ========================================================== -->
   <div id="admin-view" class="app-layer hidden min-h-screen flex flex-col">
-    <header class="glass border-b border-slate-800/80 px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-30">
+    <header class="glass border-b border-slate-800/80 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-30">
       <div class="flex items-center gap-3">
-        <button onclick="openWelcomeView()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 border border-slate-700">← Welcome</button>
-        <div class="text-sm font-bold text-white">Admin Control Panel</div>
+        <button onclick="openWelcomeView()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">← Welcome</button>
+        <div>
+          <div class="text-sm font-bold text-white">Admin Control Panel</div>
+          <div class="text-[11px] text-indigo-300">Team Leaders • Nava Dharani 2026–2027</div>
+        </div>
       </div>
-      <button onclick="logout()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 border border-slate-700">Logout</button>
+      <div class="flex items-center gap-2">
+        <span class="sync-pill hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] mono bg-slate-900 border border-slate-700 text-slate-300">
+          <span class="sync-dot w-2 h-2 rounded-full bg-amber-400"></span>
+          <span class="sync-label">Connecting</span>
+        </span>
+        <button onclick="openWorkspace('notes')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700">Workspace</button>
+        <button onclick="logout()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Logout</button>
+      </div>
     </header>
 
-    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 pb-20 space-y-6">
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 pb-20">
       <div class="glass rounded-3xl overflow-hidden">
         <nav class="border-b border-slate-800/80 bg-slate-950/70 px-4 sm:px-6 flex gap-2 overflow-x-auto">
-          <button data-admin-tab="users" onclick="switchAdminTab('users')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">Users &amp; Passwords</button>
-          <button data-admin-tab="sections" onclick="switchAdminTab('sections')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">Assign Sub-Headings</button>
-          <button data-admin-tab="docs" onclick="switchAdminTab('docs')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">Project Docs</button>
-          <button id="admin-tab-btn-allchats" data-admin-tab="allchats" onclick="switchAdminTab('allchats')" class="admin-tab-btn hidden px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 text-amber-300 whitespace-nowrap">🔒 All Chats &amp; DMs</button>
+          <button data-admin-tab="users" onclick="switchAdminTab('users')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-cyan-400 text-cyan-300 whitespace-nowrap">Users &amp; Passwords</button>
+          <button data-admin-tab="sections" onclick="switchAdminTab('sections')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 whitespace-nowrap">Assign Sub-Headings</button>
+          <button data-admin-tab="docs" onclick="switchAdminTab('docs')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 whitespace-nowrap">Project Docs</button>
+          <button id="admin-tab-btn-allchats" data-admin-tab="allchats" onclick="switchAdminTab('allchats')" class="admin-tab-btn hidden px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-amber-300 whitespace-nowrap">🔒 All Chats &amp; DMs</button>
         </nav>
 
-        <!-- ADMIN: USERS -->
+        <!-- Admin Tab: Users & Passwords -->
         <section id="admin-tab-users" class="p-5 sm:p-6 space-y-5">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-base font-bold text-white">Team Directory &amp; Live Status</h3>
-            <button id="toggle-pw-btn" onclick="toggleShowPasswords()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">Show Passwords</button>
+            <button id="toggle-pw-btn" onclick="toggleShowPasswords()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700">Show Passwords</button>
           </div>
           <div class="overflow-x-auto rounded-2xl border border-slate-800">
             <table class="w-full text-left text-sm">
@@ -491,7 +505,7 @@
                 <tr>
                   <th class="px-4 py-3">Name</th>
                   <th class="px-4 py-3">Username</th>
-                  <th class="px-4 py-3">Status &amp; Activity</th>
+                  <th class="px-4 py-3">Status</th>
                   <th class="px-4 py-3">Password</th>
                   <th class="px-4 py-3">Role</th>
                   <th class="px-4 py-3 text-right">Actions</th>
@@ -500,35 +514,22 @@
               <tbody id="admin-users-tbody" class="divide-y divide-slate-800/70"></tbody>
             </table>
           </div>
-          <form onsubmit="adminAddUser(event)" class="grid sm:grid-cols-5 gap-2.5">
-            <input id="new-user-name" type="text" required placeholder="Display Name" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-            <input id="new-user-username" type="text" required placeholder="username" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-            <input id="new-user-password" type="text" required placeholder="password" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-            <select id="new-user-role" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-              <option value="student">Student</option>
-              <option value="admin">Admin</option>
-            </select>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">Add User</button>
-          </form>
         </section>
 
-        <!-- ADMIN: ASSIGN SUB-HEADINGS -->
-        <section id="admin-tab-sections" class="hidden p-5 sm:p-6 space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Admin Tab: Assign Sub-Headings -->
+        <section id="admin-tab-sections" class="hidden p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-base font-bold text-white">Assign Sub-Headings (1.1–6.3)</h3>
               <p class="text-xs text-slate-400">Pick any student and toggle exact sub-headings or use each chapter's All / None buttons.</p>
             </div>
             <div class="flex gap-2">
-              <button type="button" onclick="clearSelectedUserSections()" class="text-xs px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30">Clear All for User</button>
-              <button type="button" onclick="saveSectionAssignments()" class="text-xs px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold">Save Assignments</button>
+              <button type="button" onclick="clearSelectedUserSections()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300">Clear All</button>
+              <button type="button" onclick="saveSectionAssignments()" class="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-cyan-500 text-slate-950">Save Assignments</button>
             </div>
           </div>
           <div class="grid md:grid-cols-12 gap-4">
-            <div class="md:col-span-4 space-y-2">
-              <div class="text-[11px] font-bold uppercase text-slate-400">Select Student / Member</div>
-              <div id="sections-user-list" class="space-y-1.5 max-h-[420px] overflow-y-auto pr-1"></div>
-            </div>
+            <div id="sections-user-list" class="md:col-span-4 space-y-1.5 max-h-[420px] overflow-y-auto"></div>
             <div class="md:col-span-8 space-y-3">
               <div class="flex items-center justify-between">
                 <div id="sections-selected-title" class="text-sm font-bold text-cyan-300">Select a user</div>
@@ -539,24 +540,20 @@
           </div>
         </section>
 
-        <!-- ADMIN: PROJECT DOCS (AVAILABLE FOR ALL ADMINS) -->
+        <!-- Admin Tab: Project Docs -->
         <section id="admin-tab-docs" class="hidden p-5 sm:p-6">
-          <div class="mb-4">
-            <h3 class="text-base font-bold text-white">Update Project Doc Links</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Updates sync live for all students and admins across the portal.</p>
-          </div>
           <form onsubmit="saveSiteConfig(event)" class="grid md:grid-cols-2 gap-4">
             <div class="space-y-2.5">
               <h4 class="text-sm font-bold text-cyan-300">2026–2027 Active Doc</h4>
-              <input id="cfg-current-title" type="text" required placeholder="Doc Title" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-              <input id="cfg-current-url" type="url" required placeholder="https://docs.google.com/..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-              <textarea id="cfg-current-desc" rows="3" placeholder="Short description" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></textarea>
+              <input id="cfg-current-title" type="text" placeholder="Title" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+              <input id="cfg-current-url" type="url" placeholder="https://docs.google.com/..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+              <textarea id="cfg-current-desc" rows="3" placeholder="Description" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></textarea>
             </div>
             <div class="space-y-2.5">
               <h4 class="text-sm font-bold text-indigo-300">2025 Archive Doc</h4>
-              <input id="cfg-last-title" type="text" required placeholder="Archive Title" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-              <input id="cfg-last-url" type="url" required placeholder="https://docs.google.com/..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-              <textarea id="cfg-last-desc" rows="3" placeholder="Short description" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></textarea>
+              <input id="cfg-last-title" type="text" placeholder="Title" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+              <input id="cfg-last-url" type="url" placeholder="https://docs.google.com/..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+              <textarea id="cfg-last-desc" rows="3" placeholder="Description" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></textarea>
             </div>
             <div class="md:col-span-2 flex justify-end">
               <button type="submit" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">Save Doc Links for Everyone</button>
@@ -564,21 +561,18 @@
           </form>
         </section>
 
-        <!-- OWNER ONLY: ALL CHATS & DMs -->
+        <!-- Owner-Only Tab: All Chats & DMs -->
         <section id="admin-tab-allchats" class="hidden p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base font-bold text-white">🔒 All Chats &amp; Private DMs Vault (Owner Only)</h3>
-              <p class="text-xs text-slate-400">View every # Everyone message and every private 1-on-1 DM across the team.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <input id="owner-chat-search" type="text" oninput="renderOwnerChats()" placeholder="Search messages or users..." class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+            <h3 class="text-base font-bold text-amber-300">🔒 All Chats &amp; Private DMs (Owner Only)</h3>
+            <div class="flex gap-1.5">
               <button type="button" onclick="ownerChatFilter='all';renderOwnerChats()" class="owner-flt-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-cyan-500 text-slate-950">All</button>
               <button type="button" onclick="ownerChatFilter='dm';renderOwnerChats()" class="owner-flt-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300">Private DMs</button>
               <button type="button" onclick="ownerChatFilter='team';renderOwnerChats()" class="owner-flt-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300"># Everyone</button>
             </div>
           </div>
-          <div id="owner-chat-dump" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
+          <input id="owner-chat-search" type="text" oninput="renderOwnerChats()" placeholder="Search messages, users, or DMs..." class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+          <div id="owner-chat-dump" class="space-y-3 max-h-[420px] overflow-y-auto"></div>
         </section>
       </div>
     </main>
@@ -597,6 +591,26 @@
         <div class="flex justify-end gap-2">
           <button type="button" onclick="closeOwnerCodeModal()" class="text-xs px-3 py-2 rounded-lg bg-slate-800 text-slate-300">Cancel</button>
           <button type="submit" class="text-xs px-4 py-2 rounded-lg bg-cyan-500 text-slate-950 font-bold">Verify</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CHANGE PASSWORD MODAL -->
+  <div id="password-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm glass rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="password-modal-title" class="text-base font-bold text-white">Change Password</h3>
+        <button type="button" onclick="closePasswordModal()" class="text-slate-400 hover:text-white text-xl">×</button>
+      </div>
+      <form onsubmit="submitChangePassword(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">New Password</label>
+          <input id="change-password-input" type="text" required placeholder="Enter new password..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm mono focus:border-cyan-400 focus:outline-none" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closePasswordModal()" class="text-xs px-3 py-2 rounded-lg bg-slate-800 text-slate-300">Cancel</button>
+          <button type="submit" class="text-xs px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">Update Password</button>
         </div>
       </form>
     </div>
@@ -724,6 +738,8 @@
     let sectionsSelectedUsername = null;
     let showDirPasswords = false;
     let ownerPwUnlocked = false;
+    let ownerCodePendingAction = 'view';
+    let passwordModalUsername = null;
     let ownerChatFilter = 'all';
     let firestoreDocRef = null;
     let isRemoteHydrating = false;
@@ -845,7 +861,8 @@
 
     function showView(id) {
       ['login-view', 'welcome-view', 'workspace-view', 'admin-view'].forEach(function (v) {
-        document.getElementById(v).classList.toggle('hidden', v !== id);
+        const el = document.getElementById(v);
+        if (el) el.classList.toggle('hidden', v !== id);
       });
     }
 
@@ -922,7 +939,7 @@
       });
       document.querySelectorAll('.ws-tab-btn').forEach(function (b) {
         const on = b.dataset.wsTab === tab;
-        b.className = 'ws-tab-btn px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap ' + (on ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400 hover:text-white');
+        b.className = 'ws-tab-btn px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold text-left transition ' + (on ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300' : 'bg-slate-900/75 border-slate-800 text-slate-300 hover:border-cyan-400/50 hover:text-white');
       });
       if (tab === 'notes') renderAssignedNotesTab();
       if (tab === 'headings') renderHeadings();
@@ -1191,7 +1208,7 @@
         if (isOwnerRow && !ownerOnly) {
           pwHtml = ownerPwUnlocked
             ? escapeHtml(u.password) + ' <button type="button" onclick="ownerPwUnlocked=false;renderAdminUsers()" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">Lock</button>'
-            : (showDirPasswords ? 'idk' : '••••••') + ' <button type="button" onclick="openOwnerCodeModal()" class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">Unlock</button>';
+            : (showDirPasswords ? 'idk' : '••••••') + ' <button type="button" onclick="openOwnerCodeModal(\'view\')" class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">Unlock</button>';
         }
         return '<tr>' +
           '<td class="px-4 py-3 font-semibold text-white">' + escapeHtml(u.displayName) + '</td>' +
@@ -1199,37 +1216,15 @@
           '<td class="px-4 py-3">' + statusHtml + '</td>' +
           '<td class="px-4 py-3 mono text-xs text-slate-300">' + pwHtml + '</td>' +
           '<td class="px-4 py-3"><span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full ' + (u.role === 'admin' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-300') + '">' + escapeHtml(u.role) + '</span></td>' +
-          '<td class="px-4 py-3 text-right space-x-1.5">' +
+          '<td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">' +
+            '<button type="button" onclick="openPasswordModal(\'' + escapeHtml(u.username) + '\')" class="text-xs px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300">Password</button>' +
             (isOwnerRow ? '' : '<button onclick="toggleUserRole(\'' + escapeHtml(u.username) + '\')" class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300">' + (u.role === 'admin' ? 'Make Student' : 'Make Admin') + '</button>') +
             (isOwnerRow ? '' : '<button onclick="deleteUser(\'' + escapeHtml(u.username) + '\')" class="text-xs px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300">Delete</button>') +
           '</td></tr>';
       }).join('');
     }
-
-    function toggleUserRole(un) {
-      const u = getUser(un); if (!u || u.username.toLowerCase() === SUPER_ADMIN_USERNAME) return;
-      u.role = u.role === 'admin' ? 'student' : 'admin';
-      persistAll(); renderAdminUsers(); showToast(u.displayName + ' is now ' + u.role);
-    }
-
-    function adminAddUser(e) {
-      e.preventDefault();
-      const un = document.getElementById('new-user-username').value.trim().toLowerCase().replace(/\s+/g, '');
-      if (!un || getUser(un)) { showToast('Username exists.'); return; }
-      if (Array.isArray(siteConfig.deletedUsers)) siteConfig.deletedUsers = siteConfig.deletedUsers.filter(function (x) { return x.toLowerCase() !== un; });
-      users.push({ username: un, password: document.getElementById('new-user-password').value, displayName: document.getElementById('new-user-name').value.trim(), role: document.getElementById('new-user-role').value, chapter: '', headings: [], notes: '' });
-      persistAll(); e.target.reset(); renderAdminUsers(); showToast('User added!');
-    }
-
-    function deleteUser(un) {
-      const t = String(un || '').toLowerCase(); if (!t || t === SUPER_ADMIN_USERNAME) return;
-      users = users.filter(function (u) { return u.username.toLowerCase() !== t; });
-      if (!Array.isArray(siteConfig.deletedUsers)) siteConfig.deletedUsers = [];
-      if (siteConfig.deletedUsers.indexOf(t) === -1) siteConfig.deletedUsers.push(t);
-      persistAll(); renderAdminUsers(); showToast('Account deleted.');
-    }
-
-    function openOwnerCodeModal() {
+    function openOwnerCodeModal(action) {
+      ownerCodePendingAction = action || 'view';
       document.getElementById('owner-code-input').value = '';
       document.getElementById('owner-code-result').classList.add('hidden');
       document.getElementById('owner-code-modal').classList.remove('hidden');
@@ -1238,11 +1233,51 @@
     function submitOwnerCode(e) {
       e.preventDefault();
       if (document.getElementById('owner-code-input').value.trim() === OWNER_PW_CODE) {
-        ownerPwUnlocked = true; closeOwnerCodeModal(); renderAdminUsers(); showToast('Unlocked.');
+        ownerPwUnlocked = true; closeOwnerCodeModal(); renderAdminUsers();
+        if (ownerCodePendingAction === 'password') {
+          openPasswordModal(SUPER_ADMIN_USERNAME);
+        } else {
+          showToast('Unlocked.');
+        }
       } else {
         const res = document.getElementById('owner-code-result');
         res.textContent = 'idk'; res.classList.remove('hidden');
       }
+    }
+
+    function openPasswordModal(username) {
+      const target = String(username || '').toLowerCase();
+      if (target === SUPER_ADMIN_USERNAME && !isSuperAdmin(currentUser) && !ownerPwUnlocked) {
+        openOwnerCodeModal('password');
+        return;
+      }
+      const u = getUser(username);
+      if (!u) return;
+      passwordModalUsername = u.username;
+      document.getElementById('password-modal-title').textContent = 'Change Password — ' + u.displayName;
+      document.getElementById('change-password-input').value = u.password || '';
+      document.getElementById('password-modal').classList.remove('hidden');
+    }
+    function closePasswordModal() {
+      passwordModalUsername = null;
+      document.getElementById('password-modal').classList.add('hidden');
+    }
+    function submitChangePassword(e) {
+      e.preventDefault();
+      const u = getUser(passwordModalUsername);
+      if (!u) return;
+      if (u.username.toLowerCase() === SUPER_ADMIN_USERNAME && !isSuperAdmin(currentUser) && !ownerPwUnlocked) {
+        closePasswordModal();
+        openOwnerCodeModal('password');
+        return;
+      }
+      const newPw = document.getElementById('change-password-input').value;
+      if (!newPw) return;
+      u.password = newPw;
+      persistAll();
+      closePasswordModal();
+      renderAdminUsers();
+      showToast('Password updated for ' + u.displayName + '!');
     }
 
     // Assign Sub-Headings
