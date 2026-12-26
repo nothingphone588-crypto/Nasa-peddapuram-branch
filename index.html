@@ -475,13 +475,14 @@
         <nav class="border-b border-slate-800/80 bg-slate-950/70 px-4 sm:px-6 flex gap-2 overflow-x-auto">
           <button data-admin-tab="users" onclick="switchAdminTab('users')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">Users &amp; Passwords</button>
           <button data-admin-tab="sections" onclick="switchAdminTab('sections')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">Assign Sub-Headings</button>
+          <button data-admin-tab="docs" onclick="switchAdminTab('docs')" class="admin-tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap">Project Docs</button>
           <button id="admin-tab-btn-allchats" data-admin-tab="allchats" onclick="switchAdminTab('allchats')" class="admin-tab-btn hidden px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 text-amber-300 whitespace-nowrap">🔒 All Chats &amp; DMs</button>
         </nav>
 
         <!-- ADMIN: USERS -->
         <section id="admin-tab-users" class="p-5 sm:p-6 space-y-5">
           <div class="flex items-center justify-between">
-            <h3 class="text-base font-bold text-white">Team Directory</h3>
+            <h3 class="text-base font-bold text-white">Team Directory &amp; Live Status</h3>
             <button id="toggle-pw-btn" onclick="toggleShowPasswords()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">Show Passwords</button>
           </div>
           <div class="overflow-x-auto rounded-2xl border border-slate-800">
@@ -490,6 +491,7 @@
                 <tr>
                   <th class="px-4 py-3">Name</th>
                   <th class="px-4 py-3">Username</th>
+                  <th class="px-4 py-3">Status &amp; Activity</th>
                   <th class="px-4 py-3">Password</th>
                   <th class="px-4 py-3">Role</th>
                   <th class="px-4 py-3 text-right">Actions</th>
@@ -503,10 +505,10 @@
             <input id="new-user-username" type="text" required placeholder="username" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
             <input id="new-user-password" type="text" required placeholder="password" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
             <select id="new-user-role" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-              <option value="student">student</option>
-              <option value="admin">admin</option>
+              <option value="student">Student</option>
+              <option value="admin">Admin</option>
             </select>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs">Add User</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">Add User</button>
           </form>
         </section>
 
@@ -514,35 +516,69 @@
         <section id="admin-tab-sections" class="hidden p-5 sm:p-6 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 class="text-base font-bold text-white">Assign Sub-Headings (1.1 – 6.3)</h3>
-              <p class="text-xs text-slate-400 mt-0.5">Pick any student and toggle exact sub-headings or use each chapter's All / None buttons.</p>
+              <h3 class="text-base font-bold text-white">Assign Sub-Headings (1.1–6.3)</h3>
+              <p class="text-xs text-slate-400">Pick any student and toggle exact sub-headings or use each chapter's All / None buttons.</p>
             </div>
-            <button type="button" onclick="saveSectionAssignments()" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">Save Assignments</button>
+            <div class="flex gap-2">
+              <button type="button" onclick="clearSelectedUserSections()" class="text-xs px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30">Clear All for User</button>
+              <button type="button" onclick="saveSectionAssignments()" class="text-xs px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold">Save Assignments</button>
+            </div>
           </div>
-          <div class="grid md:grid-cols-12 gap-5">
+          <div class="grid md:grid-cols-12 gap-4">
             <div class="md:col-span-4 space-y-2">
-              <div class="text-[11px] mono uppercase text-slate-400 font-semibold">Select Student / Member</div>
-              <div id="sections-user-list" class="space-y-1.5 max-h-[380px] overflow-y-auto pr-1"></div>
+              <div class="text-[11px] font-bold uppercase text-slate-400">Select Student / Member</div>
+              <div id="sections-user-list" class="space-y-1.5 max-h-[420px] overflow-y-auto pr-1"></div>
             </div>
-            <div class="md:col-span-8 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
-                <div>
-                  <div id="sections-selected-title" class="text-sm font-bold text-cyan-300">Select a user</div>
-                  <div id="sections-selected-count" class="text-[11px] text-slate-400">0 sub-headings selected</div>
-                </div>
-                <button type="button" onclick="clearSelectedUserSections()" class="text-[11px] px-3 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30">Clear All for User</button>
+            <div class="md:col-span-8 space-y-3">
+              <div class="flex items-center justify-between">
+                <div id="sections-selected-title" class="text-sm font-bold text-cyan-300">Select a user</div>
+                <div id="sections-selected-count" class="text-xs text-slate-400">0 sub-headings selected</div>
               </div>
-              <div id="sections-chapters-grid" class="space-y-4 max-h-[360px] overflow-y-auto pr-1"></div>
+              <div id="sections-chapters-grid" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
             </div>
           </div>
         </section>
 
+        <!-- ADMIN: PROJECT DOCS (AVAILABLE FOR ALL ADMINS) -->
+        <section id="admin-tab-docs" class="hidden p-5 sm:p-6">
+          <div class="mb-4">
+            <h3 class="text-base font-bold text-white">Update Project Doc Links</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Updates sync live for all students and admins across the portal.</p>
+          </div>
+          <form onsubmit="saveSiteConfig(event)" class="grid md:grid-cols-2 gap-4">
+            <div class="space-y-2.5">
+              <h4 class="text-sm font-bold text-cyan-300">2026–2027 Active Doc</h4>
+              <input id="cfg-current-title" type="text" required placeholder="Doc Title" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+              <input id="cfg-current-url" type="url" required placeholder="https://docs.google.com/..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+              <textarea id="cfg-current-desc" rows="3" placeholder="Short description" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></textarea>
+            </div>
+            <div class="space-y-2.5">
+              <h4 class="text-sm font-bold text-indigo-300">2025 Archive Doc</h4>
+              <input id="cfg-last-title" type="text" required placeholder="Archive Title" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+              <input id="cfg-last-url" type="url" required placeholder="https://docs.google.com/..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+              <textarea id="cfg-last-desc" rows="3" placeholder="Short description" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></textarea>
+            </div>
+            <div class="md:col-span-2 flex justify-end">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">Save Doc Links for Everyone</button>
+            </div>
+          </form>
+        </section>
+
         <!-- OWNER ONLY: ALL CHATS & DMs -->
         <section id="admin-tab-allchats" class="hidden p-5 sm:p-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-bold text-white">🔒 All Chats &amp; Private DMs Vault (Owner Only)</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">🔒 All Chats &amp; Private DMs Vault (Owner Only)</h3>
+              <p class="text-xs text-slate-400">View every # Everyone message and every private 1-on-1 DM across the team.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="owner-chat-search" type="text" oninput="renderOwnerChats()" placeholder="Search messages or users..." class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+              <button type="button" onclick="ownerChatFilter='all';renderOwnerChats()" class="owner-flt-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-cyan-500 text-slate-950">All</button>
+              <button type="button" onclick="ownerChatFilter='dm';renderOwnerChats()" class="owner-flt-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300">Private DMs</button>
+              <button type="button" onclick="ownerChatFilter='team';renderOwnerChats()" class="owner-flt-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300"># Everyone</button>
+            </div>
           </div>
-          <div id="owner-chat-dump" class="space-y-3 max-h-[420px] overflow-y-auto"></div>
+          <div id="owner-chat-dump" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
         </section>
       </div>
     </main>
@@ -688,8 +724,40 @@
     let sectionsSelectedUsername = null;
     let showDirPasswords = false;
     let ownerPwUnlocked = false;
+    let ownerChatFilter = 'all';
     let firestoreDocRef = null;
     let isRemoteHydrating = false;
+
+    const ONLINE_TIMEOUT_MS = 90000;
+    let presenceTimer = null;
+
+    function isUserOnline(u) {
+      if (!u || !u.lastSeen) return false;
+      return (Date.now() - Number(u.lastSeen)) < ONLINE_TIMEOUT_MS;
+    }
+
+    function updateMyPresence(activityLabel, shouldPush) {
+      if (!currentUser) return;
+      currentUser.lastSeen = Date.now();
+      if (activityLabel) currentUser.activity = activityLabel;
+      const idx = users.findIndex(function (u) { return u.username.toLowerCase() === currentUser.username.toLowerCase(); });
+      if (idx !== -1) {
+        users[idx].lastSeen = currentUser.lastSeen;
+        if (activityLabel) users[idx].activity = activityLabel;
+      }
+      if (shouldPush !== false) persistAll();
+    }
+
+    function startPresenceHeartbeat() {
+      if (presenceTimer) clearInterval(presenceTimer);
+      presenceTimer = setInterval(function () {
+        if (!currentUser) return;
+        updateMyPresence(null, true);
+        if (!document.getElementById('admin-view').classList.contains('hidden') && activeAdminTab === 'users') {
+          renderAdminUsers();
+        }
+      }, 30000);
+    }
 
     function isSuperAdmin(u) { return !!(u && String(u.username || '').toLowerCase() === SUPER_ADMIN_USERNAME); }
     function getUser(un) { const t = String(un || '').trim().toLowerCase(); return users.find(function (u) { return u.username.toLowerCase() === t; }) || null; }
@@ -765,6 +833,10 @@
               if (r) currentUser = r; else { isRemoteHydrating = false; logout(); return; }
             }
             saveLocalOnly();
+            if (currentUser && !document.getElementById('admin-view').classList.contains('hidden')) {
+              if (activeAdminTab === 'users') renderAdminUsers();
+              if (activeAdminTab === 'allchats' && isSuperAdmin(currentUser)) renderOwnerChats();
+            }
             isRemoteHydrating = false;
           } else { persistAll(); }
         }, function () { setSyncBadge('Rules Blocked', 'bg-rose-400'); });
@@ -791,10 +863,18 @@
       err.classList.add('hidden');
       currentUser = u;
       try { sessionStorage.setItem(SESSION_USER, u.username); } catch (ex) {}
+      updateMyPresence('Welcome Hub', true);
+      startPresenceHeartbeat();
       openWelcomeView();
     }
 
     function logout() {
+      if (currentUser) {
+        currentUser.lastSeen = 0;
+        currentUser.activity = 'Offline';
+        persistAll();
+      }
+      if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
       currentUser = null; ownerPwUnlocked = false; showDirPasswords = false;
       try { sessionStorage.removeItem(SESSION_USER); } catch (ex) {}
       document.getElementById('login-form').reset();
@@ -803,6 +883,7 @@
 
     function openWelcomeView() {
       if (!currentUser) return showView('login-view');
+      updateMyPresence('Welcome Hub', true);
       document.getElementById('welcome-greeting').textContent = 'Hi, ' + currentUser.displayName + '!';
       document.getElementById('welcome-chapter-subtitle').textContent = (currentUser.chapter || 'Crew Member') + ' • All live Mission Control features are ready below.';
       const rb = document.getElementById('welcome-role-badge');
@@ -822,6 +903,19 @@
 
     function switchWsTab(tab) {
       activeWsTab = tab;
+      const tabNames = {
+        notes: 'Assigned Notes',
+        gemini: 'Gemini & AI',
+        headings: 'Headings',
+        zones: '13 Zones',
+        library: 'PDF Library',
+        videos: 'Recordings',
+        schedule: 'Schedule',
+        teamchat: 'Team Chat',
+        notepad: 'Notepad',
+        docs: 'Project Docs'
+      };
+      updateMyPresence('Viewing: ' + (tabNames[tab] || tab), true);
       ['notes', 'gemini', 'headings', 'zones', 'library', 'videos', 'schedule', 'teamchat', 'notepad', 'docs'].forEach(function (t) {
         const el = document.getElementById('ws-tab-' + t);
         if (el) el.classList.toggle('hidden', t !== tab);
@@ -1031,6 +1125,7 @@
     // ADMIN
     function openAdminView() {
       if (!currentUser || currentUser.role !== 'admin') return;
+      updateMyPresence('Admin Control', true);
       document.getElementById('admin-tab-btn-allchats').classList.toggle('hidden', !isSuperAdmin(currentUser));
       showView('admin-view');
       switchAdminTab('users');
@@ -1039,7 +1134,10 @@
     function switchAdminTab(tab) {
       if (tab === 'allchats' && !isSuperAdmin(currentUser)) tab = 'users';
       activeAdminTab = tab;
-      ['users', 'sections', 'allchats'].forEach(function (t) { document.getElementById('admin-tab-' + t).classList.toggle('hidden', t !== tab); });
+      ['users', 'sections', 'docs', 'allchats'].forEach(function (t) {
+        const el = document.getElementById('admin-tab-' + t);
+        if (el) el.classList.toggle('hidden', t !== tab);
+      });
       document.querySelectorAll('.admin-tab-btn').forEach(function (b) {
         const on = b.dataset.adminTab === tab;
         b.classList.toggle('border-cyan-400', on);
@@ -1049,7 +1147,30 @@
       });
       if (tab === 'users') renderAdminUsers();
       if (tab === 'sections') renderSectionsAdminTab();
+      if (tab === 'docs') renderAdminConfigForm();
       if (tab === 'allchats') renderOwnerChats();
+    }
+
+    function renderAdminConfigForm() {
+      document.getElementById('cfg-current-title').value = siteConfig.currentDocTitle || '';
+      document.getElementById('cfg-current-url').value = siteConfig.currentDocUrl || '';
+      document.getElementById('cfg-current-desc').value = siteConfig.currentDocDesc || '';
+      document.getElementById('cfg-last-title').value = siteConfig.lastYearDocTitle || '';
+      document.getElementById('cfg-last-url').value = siteConfig.lastYearDocUrl || '';
+      document.getElementById('cfg-last-desc').value = siteConfig.lastYearDocDesc || '';
+    }
+
+    function saveSiteConfig(e) {
+      e.preventDefault();
+      siteConfig.currentDocTitle = document.getElementById('cfg-current-title').value.trim();
+      siteConfig.currentDocUrl = document.getElementById('cfg-current-url').value.trim();
+      siteConfig.currentDocDesc = document.getElementById('cfg-current-desc').value.trim();
+      siteConfig.lastYearDocTitle = document.getElementById('cfg-last-title').value.trim();
+      siteConfig.lastYearDocUrl = document.getElementById('cfg-last-url').value.trim();
+      siteConfig.lastYearDocDesc = document.getElementById('cfg-last-desc').value.trim();
+      persistAll();
+      renderDocs();
+      showToast('Project doc links updated for everyone!');
     }
 
     function toggleShowPasswords() {
@@ -1062,6 +1183,10 @@
       const ownerOnly = isSuperAdmin(currentUser);
       document.getElementById('admin-users-tbody').innerHTML = users.map(function (u) {
         const isOwnerRow = u.username.toLowerCase() === SUPER_ADMIN_USERNAME;
+        const online = isUserOnline(u);
+        const statusHtml = online
+          ? '<div class="flex flex-col"><span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>Online</span><span class="text-[10px] text-slate-400">' + escapeHtml(u.activity || 'Active') + '</span></div>'
+          : '<span class="inline-flex items-center gap-1.5 text-[11px] text-slate-500"><span class="w-2 h-2 rounded-full bg-slate-600"></span>Offline</span>';
         let pwHtml = showDirPasswords ? escapeHtml(u.password) : '••••••';
         if (isOwnerRow && !ownerOnly) {
           pwHtml = ownerPwUnlocked
@@ -1071,6 +1196,7 @@
         return '<tr>' +
           '<td class="px-4 py-3 font-semibold text-white">' + escapeHtml(u.displayName) + '</td>' +
           '<td class="px-4 py-3 mono text-xs text-cyan-300">' + escapeHtml(u.username) + '</td>' +
+          '<td class="px-4 py-3">' + statusHtml + '</td>' +
           '<td class="px-4 py-3 mono text-xs text-slate-300">' + pwHtml + '</td>' +
           '<td class="px-4 py-3"><span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full ' + (u.role === 'admin' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-300') + '">' + escapeHtml(u.role) + '</span></td>' +
           '<td class="px-4 py-3 text-right space-x-1.5">' +
@@ -1172,12 +1298,32 @@
     }
 
     function renderOwnerChats() {
+      if (!isSuperAdmin(currentUser)) return;
       const box = document.getElementById('owner-chat-dump');
-      box.innerHTML = Object.keys(teamChat || {}).map(function (rk) {
+      const query = (document.getElementById('owner-chat-search') ? document.getElementById('owner-chat-search').value : '').trim().toLowerCase();
+      document.querySelectorAll('.owner-flt-btn').forEach(function (btn, idx) {
+        const key = idx === 0 ? 'all' : idx === 1 ? 'dm' : 'team';
+        btn.className = 'owner-flt-btn px-2.5 py-1.5 rounded-lg text-[11px] ' + (ownerChatFilter === key ? 'font-bold bg-cyan-500 text-slate-950' : 'font-semibold bg-slate-800 text-slate-300');
+      });
+      const keys = Object.keys(teamChat || {}).filter(function (rk) {
+        const isDm = rk !== 'everyone' && rk.indexOf('dm_') === 0;
+        if (ownerChatFilter === 'dm' && !isDm) return false;
+        if (ownerChatFilter === 'team' && isDm) return false;
+        if (!query) return true;
         const msgs = teamChat[rk] || [];
-        return '<div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2"><div class="text-xs font-bold text-cyan-300">' + escapeHtml(rk) + ' (' + msgs.length + ')</div>' +
-          msgs.map(function (m) { return '<div class="text-xs text-slate-300"><strong>' + escapeHtml(m.sender) + ':</strong> ' + escapeHtml(m.text) + '</div>'; }).join('') + '</div>';
-      }).join('');
+        return rk.toLowerCase().indexOf(query) !== -1 || msgs.some(function (m) {
+          return String(m.sender || '').toLowerCase().indexOf(query) !== -1 || String(m.text || '').toLowerCase().indexOf(query) !== -1;
+        });
+      });
+      box.innerHTML = keys.length ? keys.map(function (rk) {
+        const isDm = rk !== 'everyone' && rk.indexOf('dm_') === 0;
+        const label = isDm ? rk.replace('dm_', 'Private DM: ').replace('__', ' ↔ ') : '# Everyone (Team Chat)';
+        const msgs = teamChat[rk] || [];
+        return '<div class="p-4 rounded-2xl bg-slate-950/80 border ' + (isDm ? 'border-rose-500/30' : 'border-cyan-500/30') + ' space-y-2">' +
+          '<div class="flex items-center justify-between"><div class="text-xs font-bold ' + (isDm ? 'text-rose-300' : 'text-cyan-300') + '">' + escapeHtml(label) + '</div><span class="text-[10px] mono text-slate-400">' + msgs.length + ' msg</span></div>' +
+          (msgs.length ? msgs.map(function (m) { return '<div class="text-xs text-slate-300"><strong>' + escapeHtml(m.sender) + '</strong> <span class="text-[10px] text-slate-500">' + escapeHtml(m.time || '') + '</span>: ' + escapeHtml(m.text) + '</div>'; }).join('') : '<div class="text-[11px] text-slate-500">No messages yet.</div>') +
+        '</div>';
+      }).join('') : '<div class="text-xs text-slate-400 text-center py-6">No matching chats or DMs found.</div>';
     }
 
     // 3D Starfield & FX
@@ -1212,7 +1358,7 @@
       initFirebaseSync();
       try {
         const s = sessionStorage.getItem(SESSION_USER);
-        if (s && getUser(s)) { currentUser = getUser(s); openWelcomeView(); return; }
+        if (s && getUser(s)) { currentUser = getUser(s); startPresenceHeartbeat(); openWelcomeView(); return; }
       } catch (e) {}
       showView('login-view');
     };
