@@ -1145,6 +1145,161 @@
       }
     }
 
+    // Notepad
+    function npSave() {
+      if (!currentUser) return;
+      currentUser.notes = document.getElementById('np-editor').value;
+      saveLocalOnly();
+      clearTimeout(window.__npTimer);
+      window.__npTimer = setTimeout(function () { persistAll(); }, 500);
+    }
+    function npDownload() {
+      const content = document.getElementById('np-editor').value || '';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+      a.download = ((currentUser && currentUser.username) || 'notes') + '_notes.txt';
+      a.click();
+    }
+
+    // Project Docs
+    function renderDocs() {
+      document.getElementById('doc-current-title').textContent = siteConfig.currentDocTitle || '';
+      document.getElementById('doc-current-desc').textContent = siteConfig.currentDocDesc || '';
+      document.getElementById('doc-current-open').href = siteConfig.currentDocUrl || '#';
+      document.getElementById('doc-last-title').textContent = siteConfig.lastYearDocTitle || '';
+      document.getElementById('doc-last-desc').textContent = siteConfig.lastYearDocDesc || '';
+      document.getElementById('doc-last-open').href = siteConfig.lastYearDocUrl || '#';
+    }
+    function renderAdminConfigForm() {
+      document.getElementById('cfg-current-title').value = siteConfig.currentDocTitle || '';
+      document.getElementById('cfg-current-url').value = siteConfig.currentDocUrl || '';
+      document.getElementById('cfg-current-desc').value = siteConfig.currentDocDesc || '';
+      document.getElementById('cfg-last-title').value = siteConfig.lastYearDocTitle || '';
+      document.getElementById('cfg-last-url').value = siteConfig.lastYearDocUrl || '';
+      document.getElementById('cfg-last-desc').value = siteConfig.lastYearDocDesc || '';
+    }
+    function saveSiteConfig(e) {
+      e.preventDefault();
+      siteConfig.currentDocTitle = document.getElementById('cfg-current-title').value.trim();
+      siteConfig.currentDocUrl = document.getElementById('cfg-current-url').value.trim();
+      siteConfig.currentDocDesc = document.getElementById('cfg-current-desc').value.trim();
+      siteConfig.lastYearDocTitle = document.getElementById('cfg-last-title').value.trim();
+      siteConfig.lastYearDocUrl = document.getElementById('cfg-last-url').value.trim();
+      siteConfig.lastYearDocDesc = document.getElementById('cfg-last-desc').value.trim();
+      persistAll();
+      renderDocs();
+      showToast('Project Doc links saved for everyone!');
+    }
+
+    // Admin Control Panel
+    function openAdminView() {
+      if (!currentUser || currentUser.role !== 'admin') return;
+      const ownerOnly = isSuperAdmin(currentUser);
+      const chatBtn = document.getElementById('admin-tab-btn-allchats');
+      if (chatBtn) chatBtn.classList.toggle('hidden', !ownerOnly);
+      updateMyPresence('Admin Control', true);
+      showView('admin-view');
+      switchAdminTab('users');
+    }
+
+    function openOwnerAllChats() {
+      if (!isSuperAdmin(currentUser)) return;
+      openAdminView();
+      switchAdminTab('allchats');
+    }
+
+    function switchAdminTab(tab) {
+      const ownerOnly = isSuperAdmin(currentUser);
+      if (tab === 'allchats' && !ownerOnly) tab = 'users';
+      activeAdminTab = tab;
+      ['users', 'sections', 'docs', 'allchats'].forEach(function (t) {
+        const el = document.getElementById('admin-tab-' + t);
+        if (el) el.classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.admin-tab-btn').forEach(function (btn) {
+        const active = btn.dataset.adminTab === tab;
+        const hiddenClass = (btn.dataset.adminTab === 'allchats' && !ownerOnly) ? 'hidden ' : '';
+        btn.className = 'admin-tab-btn ' + hiddenClass + 'px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap ' + (
+          active ? (tab === 'allchats' ? 'border-amber-400 text-amber-300' : 'border-cyan-400 text-cyan-300') : 'border-transparent text-slate-400 hover:text-white'
+        );
+      });
+      if (tab === 'users') renderAdminUsers();
+      if (tab === 'sections') renderSectionsAdminTab();
+      if (tab === 'docs') renderAdminConfigForm();
+      if (tab === 'allchats' && ownerOnly) renderOwnerChats();
+    }
+
+    function toggleShowPasswords() {
+      showDirPasswords = !showDirPasswords;
+      document.getElementById('toggle-pw-btn').textContent = showDirPasswords ? 'Hide Passwords' : 'Show Passwords';
+      renderAdminUsers();
+    }
+
+    function renderAdminUsers() {
+      const tbody = document.getElementById('admin-users-tbody');
+      if (!tbody) return;
+      const ownerOnly = isSuperAdmin(currentUser);
+      tbody.innerHTML = users.map(function (u) {
+        const online = isUserOnline(u);
+        const isProtected = u.username.toLowerCase() === SUPER_ADMIN_USERNAME;
+        let pwHtml = showDirPasswords ? escapeHtml(u.password) : '••••••';
+        if (isProtected && !ownerOnly) {
+          if (ownerPwUnlocked) {
+            pwHtml = '<span>' + escapeHtml(u.password) + '</span>' +
+              '<button type="button" onclick="lockOwnerPassword()" class="ml-1.5 text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">Lock</button>';
+          } else {
+            pwHtml = (showDirPasswords ? '<span class="text-slate-400">idk</span>' : '<span>••••••</span>') +
+              '<button type="button" onclick="openOwnerCodeModal(\'view\')" class="ml-1.5 text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">Unlock</button>';
+          }
+        }
+        return '<tr class="hover:bg-slate-900/50 transition">' +
+          '<td class="px-4 py-3 font-semibold text-white">' + escapeHtml(u.displayName) + '</td>' +
+          '<td class="px-4 py-3 text-cyan-300 mono text-xs">' + escapeHtml(u.username) + '</td>' +
+          '<td class="px-4 py-3 text-xs"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ' + (online ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600') + '"></span><span class="' + (online ? 'text-emerald-300 font-semibold' : 'text-slate-500') + '">' + (online ? 'Online' : 'Offline') + '</span></span>' + (online && u.activity ? '<div class="text-[10px] text-slate-400">' + escapeHtml(u.activity) + '</div>' : '') + '</td>' +
+          '<td class="px-4 py-3 text-slate-300 mono text-xs">' + pwHtml + '</td>' +
+          '<td class="px-4 py-3"><span class="text-[11px] font-bold px-2 py-0.5 rounded-full uppercase ' + (u.role === 'admin' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-300') + '">' + escapeHtml(u.role) + '</span></td>' +
+          '<td class="px-4 py-3 text-right whitespace-nowrap"><button type="button" data-u="' + escapeHtml(u.username) + '" onclick="openPasswordModal(this.dataset.u)" class="text-xs px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300">Password</button></td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function openOwnerCodeModal(action) {
+      ownerCodePendingAction = action || 'view';
+      const inp = document.getElementById('owner-code-input');
+      const res = document.getElementById('owner-code-result');
+      if (inp) inp.value = '';
+      if (res) { res.textContent = ''; res.classList.add('hidden'); }
+      document.getElementById('owner-code-modal').classList.remove('hidden');
+      setTimeout(function () { if (inp) inp.focus(); }, 30);
+    }
+    function closeOwnerCodeModal() {
+      document.getElementById('owner-code-modal').classList.add('hidden');
+    }
+    function lockOwnerPassword() {
+      ownerPwUnlocked = false;
+      renderAdminUsers();
+      showToast('Owner password locked.');
+    }
+    function submitOwnerCode(e) {
+      e.preventDefault();
+      const inp = document.getElementById('owner-code-input');
+      const res = document.getElementById('owner-code-result');
+      if ((inp ? inp.value : '').trim() === OWNER_PW_CODE) {
+        ownerPwUnlocked = true;
+        closeOwnerCodeModal();
+        renderAdminUsers();
+        if (ownerCodePendingAction === 'password') {
+          openPasswordModal(SUPER_ADMIN_USERNAME);
+        } else {
+          showToast('Code accepted.');
+        }
+      } else {
+        ownerPwUnlocked = false;
+        if (res) { res.textContent = 'idk'; res.classList.remove('hidden'); }
+        if (inp) { inp.value = ''; inp.focus(); }
+      }
+    }
+
     function openPasswordModal(username) {
       const target = String(username || '').toLowerCase();
       if (target === SUPER_ADMIN_USERNAME && !isSuperAdmin(currentUser) && !ownerPwUnlocked) {
