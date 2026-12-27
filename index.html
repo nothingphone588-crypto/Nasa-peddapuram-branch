@@ -849,6 +849,9 @@
               if (r) currentUser = r; else { isRemoteHydrating = false; logout(); return; }
             }
             saveLocalOnly();
+            if (currentUser && !document.getElementById('workspace-view').classList.contains('hidden') && activeWsTab === 'teamchat') {
+              renderTeamChatTab();
+            }
             if (currentUser && !document.getElementById('admin-view').classList.contains('hidden')) {
               if (activeAdminTab === 'users') renderAdminUsers();
               if (activeAdminTab === 'allchats' && isSuperAdmin(currentUser)) renderOwnerChats();
@@ -1110,138 +1113,35 @@
       document.getElementById('teamchat-rooms').innerHTML = html;
       document.getElementById('teamchat-title').textContent = activeTeamRoom === 'everyone' ? '# Everyone' : activeTeamRoom.replace('dm_', 'DM: ').replace('__', ' ↔ ');
       const msgs = teamChat[activeTeamRoom] || [];
-      document.getElementById('teamchat-feed').innerHTML = msgs.map(function (m) {
+      const feed = document.getElementById('teamchat-feed');
+      feed.innerHTML = msgs.map(function (m) {
         return '<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><div class="text-[11px] font-bold text-cyan-300">' + escapeHtml(m.sender) + ' • ' + escapeHtml(m.time) + '</div><div class="text-xs text-slate-200 mt-0.5">' + escapeHtml(m.text) + '</div></div>';
       }).join('');
+      feed.scrollTop = feed.scrollHeight;
     }
     function sendTeamChatMsg(e) {
       e.preventDefault();
       const inp = document.getElementById('teamchat-input');
-      if (!inp.value.trim()) return;
-      teamChat[activeTeamRoom] = teamChat[activeTeamRoom] || [];
-      teamChat[activeTeamRoom].push({ sender: currentUser.displayName, text: inp.value.trim(), time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
-      inp.value = ''; persistAll(); renderTeamChatTab();
-    }
-
-    function npSave() { currentUser.notes = document.getElementById('np-editor').value; clearTimeout(window.__npT); window.__npT = setTimeout(persistAll, 300); }
-    function npDownload() {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([currentUser.notes || ''], { type: 'text/plain;charset=utf-8' }));
-      a.download = currentUser.username + '_notes.txt'; a.click();
-    }
-
-    function renderDocs() {
-      document.getElementById('doc-current-title').textContent = siteConfig.currentDocTitle;
-      document.getElementById('doc-current-desc').textContent = siteConfig.currentDocDesc;
-      document.getElementById('doc-current-open').href = siteConfig.currentDocUrl || '#';
-      document.getElementById('doc-last-title').textContent = siteConfig.lastYearDocTitle;
-      document.getElementById('doc-last-desc').textContent = siteConfig.lastYearDocDesc;
-      document.getElementById('doc-last-open').href = siteConfig.lastYearDocUrl || '#';
-    }
-
-    // ADMIN
-    function openAdminView() {
-      if (!currentUser || currentUser.role !== 'admin') return;
-      updateMyPresence('Admin Control', true);
-      document.getElementById('admin-tab-btn-allchats').classList.toggle('hidden', !isSuperAdmin(currentUser));
-      showView('admin-view');
-      switchAdminTab('users');
-    }
-    function openOwnerAllChats() { if (isSuperAdmin(currentUser)) { openAdminView(); switchAdminTab('allchats'); } }
-    function switchAdminTab(tab) {
-      if (tab === 'allchats' && !isSuperAdmin(currentUser)) tab = 'users';
-      activeAdminTab = tab;
-      ['users', 'sections', 'docs', 'allchats'].forEach(function (t) {
-        const el = document.getElementById('admin-tab-' + t);
-        if (el) el.classList.toggle('hidden', t !== tab);
-      });
-      document.querySelectorAll('.admin-tab-btn').forEach(function (b) {
-        const on = b.dataset.adminTab === tab;
-        b.classList.toggle('border-cyan-400', on);
-        b.classList.toggle('text-cyan-300', on);
-        b.classList.toggle('border-transparent', !on);
-        b.classList.toggle('text-slate-400', !on);
-      });
-      if (tab === 'users') renderAdminUsers();
-      if (tab === 'sections') renderSectionsAdminTab();
-      if (tab === 'docs') renderAdminConfigForm();
-      if (tab === 'allchats') renderOwnerChats();
-    }
-
-    function renderAdminConfigForm() {
-      document.getElementById('cfg-current-title').value = siteConfig.currentDocTitle || '';
-      document.getElementById('cfg-current-url').value = siteConfig.currentDocUrl || '';
-      document.getElementById('cfg-current-desc').value = siteConfig.currentDocDesc || '';
-      document.getElementById('cfg-last-title').value = siteConfig.lastYearDocTitle || '';
-      document.getElementById('cfg-last-url').value = siteConfig.lastYearDocUrl || '';
-      document.getElementById('cfg-last-desc').value = siteConfig.lastYearDocDesc || '';
-    }
-
-    function saveSiteConfig(e) {
-      e.preventDefault();
-      siteConfig.currentDocTitle = document.getElementById('cfg-current-title').value.trim();
-      siteConfig.currentDocUrl = document.getElementById('cfg-current-url').value.trim();
-      siteConfig.currentDocDesc = document.getElementById('cfg-current-desc').value.trim();
-      siteConfig.lastYearDocTitle = document.getElementById('cfg-last-title').value.trim();
-      siteConfig.lastYearDocUrl = document.getElementById('cfg-last-url').value.trim();
-      siteConfig.lastYearDocDesc = document.getElementById('cfg-last-desc').value.trim();
-      persistAll();
-      renderDocs();
-      showToast('Project doc links updated for everyone!');
-    }
-
-    function toggleShowPasswords() {
-      showDirPasswords = !showDirPasswords;
-      document.getElementById('toggle-pw-btn').textContent = showDirPasswords ? 'Hide Passwords' : 'Show Passwords';
-      renderAdminUsers();
-    }
-
-    function renderAdminUsers() {
-      const ownerOnly = isSuperAdmin(currentUser);
-      document.getElementById('admin-users-tbody').innerHTML = users.map(function (u) {
-        const isOwnerRow = u.username.toLowerCase() === SUPER_ADMIN_USERNAME;
-        const online = isUserOnline(u);
-        const statusHtml = online
-          ? '<div class="flex flex-col"><span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>Online</span><span class="text-[10px] text-slate-400">' + escapeHtml(u.activity || 'Active') + '</span></div>'
-          : '<span class="inline-flex items-center gap-1.5 text-[11px] text-slate-500"><span class="w-2 h-2 rounded-full bg-slate-600"></span>Offline</span>';
-        let pwHtml = showDirPasswords ? escapeHtml(u.password) : '••••••';
-        if (isOwnerRow && !ownerOnly) {
-          pwHtml = ownerPwUnlocked
-            ? escapeHtml(u.password) + ' <button type="button" onclick="ownerPwUnlocked=false;renderAdminUsers()" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">Lock</button>'
-            : (showDirPasswords ? 'idk' : '••••••') + ' <button type="button" onclick="openOwnerCodeModal(\'view\')" class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">Unlock</button>';
-        }
-        return '<tr>' +
-          '<td class="px-4 py-3 font-semibold text-white">' + escapeHtml(u.displayName) + '</td>' +
-          '<td class="px-4 py-3 mono text-xs text-cyan-300">' + escapeHtml(u.username) + '</td>' +
-          '<td class="px-4 py-3">' + statusHtml + '</td>' +
-          '<td class="px-4 py-3 mono text-xs text-slate-300">' + pwHtml + '</td>' +
-          '<td class="px-4 py-3"><span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full ' + (u.role === 'admin' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-800 text-slate-300') + '">' + escapeHtml(u.role) + '</span></td>' +
-          '<td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">' +
-            '<button type="button" onclick="openPasswordModal(\'' + escapeHtml(u.username) + '\')" class="text-xs px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300">Password</button>' +
-            (isOwnerRow ? '' : '<button onclick="toggleUserRole(\'' + escapeHtml(u.username) + '\')" class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300">' + (u.role === 'admin' ? 'Make Student' : 'Make Admin') + '</button>') +
-            (isOwnerRow ? '' : '<button onclick="deleteUser(\'' + escapeHtml(u.username) + '\')" class="text-xs px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300">Delete</button>') +
-          '</td></tr>';
-      }).join('');
-    }
-    function openOwnerCodeModal(action) {
-      ownerCodePendingAction = action || 'view';
-      document.getElementById('owner-code-input').value = '';
-      document.getElementById('owner-code-result').classList.add('hidden');
-      document.getElementById('owner-code-modal').classList.remove('hidden');
-    }
-    function closeOwnerCodeModal() { document.getElementById('owner-code-modal').classList.add('hidden'); }
-    function submitOwnerCode(e) {
-      e.preventDefault();
-      if (document.getElementById('owner-code-input').value.trim() === OWNER_PW_CODE) {
-        ownerPwUnlocked = true; closeOwnerCodeModal(); renderAdminUsers();
-        if (ownerCodePendingAction === 'password') {
-          openPasswordModal(SUPER_ADMIN_USERNAME);
-        } else {
-          showToast('Unlocked.');
-        }
-      } else {
-        const res = document.getElementById('owner-code-result');
-        res.textContent = 'idk'; res.classList.remove('hidden');
+      const text = inp.value.trim();
+      if (!text || !currentUser) return;
+      const roomKey = activeTeamRoom;
+      const msg = {
+        sender: currentUser.displayName,
+        text: text,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      teamChat[roomKey] = Array.isArray(teamChat[roomKey]) ? teamChat[roomKey] : [];
+      teamChat[roomKey].push(msg);
+      inp.value = '';
+      saveLocalOnly();
+      renderTeamChatTab();
+      if (firestoreDocRef) {
+        const patch = { teamChat: {} };
+        patch.teamChat[roomKey] = firebase.firestore.FieldValue.arrayUnion(msg);
+        firestoreDocRef.set(patch, { merge: true }).catch(function () {
+          setSyncBadge('Write Blocked', 'bg-rose-400');
+          showToast('Message saved locally (sync failed).');
+        });
       }
     }
 
